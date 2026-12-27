@@ -2,7 +2,7 @@
 
 ## [1.12.0](docs/releases/1.12.0.md)
 
-Removed editing selected text by voice, together with the Gemma 4 E2B model and the bundled llama.cpp helper.
+Removed editing selected text by voice, together with the Gemma 4 E2B model and the bundled llama.cpp helper. Pausing media no longer opens Music or starts playback that was already paused.
 
 ## [1.11.0](docs/releases/1.11.0.md)
 

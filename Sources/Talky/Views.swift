@@ -569,10 +569,7 @@ struct General: View {
             Section {
                 Toggle("Mini-Overlay anzeigen", isOn: $app.overlay).onChange(of: app.overlay) { _, enabled in if !enabled { app.hide() } }
                 Toggle("Töne beim freihändigen Diktieren", isOn: $app.sounds)
-                Toggle(isOn: $app.pause) {
-                    Text("Medien beim Diktieren pausieren")
-                    Text("Braucht das automatische Einfügen.")
-                }
+                Toggle("Medien beim Diktieren pausieren", isOn: $app.pause)
                 Toggle(isOn: $app.restore) {
                     Text("Zwischenablage wiederherstellen")
                     Text("Nach dem Einfügen liegt dort wieder, was vorher da war. Braucht das automatische Einfügen.")

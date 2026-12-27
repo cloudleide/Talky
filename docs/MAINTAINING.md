@@ -4,7 +4,7 @@
 
 - `Sources/Talky/Talky.swift` owns recording, preferences, menu bar and the serial transcription queue. `main.swift` holds the entry point and the built-in checks.
 - `Keys.swift` handles Fn, including the double tap that locks a recording, and guarded paste. `Views.swift` owns preferences and the recording overlay.
-- `Lexicon.swift` holds the dictionary, its corrections and the suggestions it derives from edits in the pasted field. `Media.swift` pauses playback with the media key.
+- `Lexicon.swift` holds the dictionary, its corrections and the suggestions it derives from edits in the pasted field. `Media.swift` pauses playback with the pause and play commands of the private MediaRemote framework, because the media key also starts playback and opens Music.
 - `Recorder.swift` captures the chosen microphone into memory. `Format.swift` holds styles, snippets, list formatting and spoken corrections.
 - `Speech.swift` wraps the native session. `Catalog.swift` manages model discovery, verification and downloads.
 - `Resources/Info.plist` holds the version, build number, bundle ID and minimum OS. Preserve the bundle ID across releases.

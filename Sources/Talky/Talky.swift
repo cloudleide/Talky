@@ -274,7 +274,7 @@ final class Talky: NSObject, NSApplicationDelegate, ObservableObject {
                 self.meter.push(audio.level)
                 // Wait until this is clearly a dictation and not Fn used with another key.
                 if self.pausedMedia == nil, self.held || self.locked, audio.duration > 0.35 {
-                    self.pausedMedia = self.pause && self.canPaste && Media.pause()
+                    self.pausedMedia = self.pause && Media.pause()
                 }
                 if audio.duration >= 300 { self.stop() }
             }
@@ -336,7 +336,7 @@ final class Talky: NSObject, NSApplicationDelegate, ObservableObject {
     private func reset() {
         timer?.invalidate()
         tap?.cancel()
-        if pausedMedia == true { Media.toggle() }
+        if pausedMedia == true { Media.resume() }
         (timer, tap, recorder, pausedMedia) = (nil, nil, nil, nil)
         (held, locked, testing, recording) = (false, false, false, false)
         hide()
