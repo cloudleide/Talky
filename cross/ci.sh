@@ -24,10 +24,14 @@ if [[ "$(uname -s)" == Linux ]]; then
     dbus-run-session -- xvfb-run -a "$app" --smoke-test --desktop
     espeak-ng -v en-us -s 140 -w target/clip.wav "$text"
 else
+    # Packaging only resets target/package and target/unpacked.
+    mkdir -p target
+    powershell -NoProfile -NonInteractive -Command "\$ErrorActionPreference = 'Stop'; Add-Type -AssemblyName System.Speech; \$voice = New-Object System.Speech.Synthesis.SpeechSynthesizer; \$voice.SetOutputToWaveFile('target\\clip.wav', (New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(22050, 'Sixteen', 'Mono'))); \$voice.Speak('$text'); \$voice.Dispose()" &
+    speech_pid=$!
     ./package.sh
     app=$(echo target/unpacked/*/talky.exe)
     "$app" --smoke-test --desktop
-    powershell -NoProfile -Command "Add-Type -AssemblyName System.Speech; \$voice = New-Object System.Speech.Synthesis.SpeechSynthesizer; \$voice.SetOutputToWaveFile('target\\clip.wav', (New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(22050, 'Sixteen', 'Mono'))); \$voice.Speak('$text'); \$voice.Dispose()"
+    wait "$speech_pid"
 fi
 # Real speech recognition with the smallest catalog model, downloaded and verified by the app itself.
 "$app" --self-test target/clip.wav "$model" quick brown fox
