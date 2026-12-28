@@ -5,8 +5,19 @@ cd "$(dirname "$0")"
 text="The quick brown fox jumps over the lazy dog."
 model=whisper-small-Q8_0.gguf
 if [[ "$(uname -s)" == Linux ]]; then
-    sudo apt-get update -qq
-    sudo apt-get install -y -qq libasound2-dev dbus xvfb espeak-ng pulseaudio xdotool xclip
+    if [[ "${1:-}" == --start-linux-setup ]]; then
+        # A oneshot remains active on success. A later start joins an in-flight job.
+        sudo systemd-run --unit=talky-setup --service-type=oneshot --remain-after-exit \
+            --no-block /bin/bash "$PWD/linux-setup.sh"
+        exit 0
+    elif [[ "${1:-}" == --wait-linux-setup ]]; then
+        sudo systemctl start talky-setup || {
+            sudo journalctl -u talky-setup --no-pager
+            exit 1
+        }
+    else
+        sudo bash linux-setup.sh
+    fi
     ./package.sh
     app=$(echo "$PWD"/target/unpacked/*/talky)
     # Keys, clipboard and tray icon need a display and a session bus.
