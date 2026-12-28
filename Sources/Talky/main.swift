@@ -150,3 +150,4 @@ if arguments.contains("--smoke-test") {
     app.mainMenu = bar
     app.run()
 }
+// lab
