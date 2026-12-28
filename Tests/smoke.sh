@@ -1,7 +1,7 @@
 #!/bin/bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-app=.build.noindex/Talky.app
+app=${APP:-.build.noindex/Talky.app}
 codesign --verify --deep --strict "$app"
 plutil -lint "$app/Contents/Info.plist"
 test "$(lipo -archs "$app/Contents/MacOS/Talky")" = arm64

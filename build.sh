@@ -20,14 +20,22 @@ cp "$lib"/*.dylib "$dest/Frameworks/"
 cp -R "$lib/licenses" "$dest/Resources/"
 cp Resources/Models.json "$dest/Resources/"
 cp Resources/Info.plist "$dest/"
+# System modules take longer to compile than Talky, and the icon follows from its script. CI caches both.
+modules=$PWD/.build.noindex/modules
+icon=.build.noindex/icons/$(shasum -a 256 tools/icon.swift | cut -c1-16).icns
 # Join both tasks even if one fails, before using or cleaning up their output.
 (
-    swift tools/icon.swift
-    iconutil -c icns .build.noindex/Talky.iconset -o "$dest/Resources/Talky.icns"
+    if [[ ! -f "$icon" ]]; then
+        swift -module-cache-path "$modules" tools/icon.swift
+        iconutil -c icns .build.noindex/Talky.iconset -o .build.noindex/new.icns
+        mkdir -p "${icon%/*}"
+        mv .build.noindex/new.icns "$icon"
+    fi
+    cp "$icon" "$dest/Resources/Talky.icns"
 ) &
 icon_pid=$!
 (
-    swiftc -j 4 -swift-version 5 -O -target arm64-apple-macos14.0 -file-prefix-map "$PWD"=. \
+    swiftc -j 4 -swift-version 5 -O -target arm64-apple-macos14.0 -file-prefix-map "$PWD"=. -module-cache-path "$modules" \
         -import-objc-header include/transcribe.h -L "$dest/Frameworks" -ltranscribe \
         -Xlinker -rpath -Xlinker @executable_path/../Frameworks Sources/Talky/*.swift -o "$dest/MacOS/Talky"
 ) &
