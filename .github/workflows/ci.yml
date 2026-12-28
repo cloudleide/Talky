@@ -62,48 +62,98 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [ubuntu-24.04, windows-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
+    env:
+      DEBS: /home/runner/debs
     defaults:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 1 }}
+      - name: Check out
+        run: |
+          git init -q .
+          git fetch -q --depth=${{ github.event_name == 'pull_request' && 2 || 1 }} "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git -c advice.detachedHead=false checkout -q FETCH_HEAD
       - name: Check for Linux and Windows inputs
         id: inputs
-        if: github.event_name == 'pull_request'
         run: |
+          # The driver's file name is unique to a compiler release. Starting rustc takes seconds on a cold Windows runner.
+          if [[ "$RUNNER_OS" == Windows ]]; then drivers=(~/.rustup/toolchains/stable-*/bin/rustc_driver-*.dll)
+          else drivers=(~/.rustup/toolchains/stable-*/lib/librustc_driver-*.so); fi
+          test -f "${drivers[0]}"
+          echo "rust=$(basename "${drivers[0]}")" >> "$GITHUB_OUTPUT"
+          echo "image=$ImageOS-$ImageVersion" >> "$GITHUB_OUTPUT"
+          # The Windows system drive is slow with many small files.
+          if [[ "$RUNNER_OS" == Windows ]]; then echo "CARGO_HOME=D:/cargo" >> "$GITHUB_ENV"; fi
+          [[ "$GITHUB_EVENT_NAME" == pull_request ]] || exit 0
           if git diff --quiet --no-renames HEAD^1 HEAD -- . \
             ':(exclude)Sources/' ':(exclude)Tests/' ':(exclude)build.sh' ':(exclude)Makefile' \
             ':(exclude)tools/' ':(exclude)docs/' ':(exclude)README.md' ':(exclude)CHANGELOG.md'; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
-      - name: Start installing Linux dependencies during cache restore
-        if: runner.os == 'Linux' && steps.inputs.outputs.skip != 'true'
-        run: cross/ci.sh --start-linux-setup
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      - name: Restore the speech model
+        id: model
+        background: true
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: steps.inputs.outputs.skip != 'true'
         with:
           path: |
             ~/.local/share/talky/models
             ~/AppData/Local/Talky/models
           key: model-whisper-small-Q8_0-${{ runner.os }}
-      - name: Stabilize Windows Cargo source paths
+      - name: Speak the test sentence
+        id: speech
+        background: true
         if: runner.os == 'Windows' && steps.inputs.outputs.skip != 'true'
-        run: bash cross/prepare-cache.sh
-      - name: Restore compiled Cargo dependencies
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        run: cross/ci.sh setup
+      - name: Restore the package built from the same sources
+        id: built
+        background: true
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: steps.inputs.outputs.skip != 'true'
         with:
-          workspaces: cross
-          cache-bin: false
-      - run: cross/ci.sh ${{ runner.os == 'Linux' && '--wait-linux-setup' || '' }}
+          path: |
+            .dist.noindex
+            cross/target/release/talky-tests*
+          key: cross-built-${{ matrix.os }}-${{ steps.inputs.outputs.rust }}-${{ hashFiles('cross/**', 'Resources/**', 'include/**', '!cross/target/**', '!cross/ci.sh', '!cross/linux-setup.sh') }}
+      - name: Restore Linux packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: runner.os == 'Linux' && steps.inputs.outputs.skip != 'true'
+        with:
+          path: ${{ env.DEBS }}
+          key: debs-${{ steps.inputs.outputs.image }}-${{ hashFiles('cross/linux-setup.sh') }}
+      - name: Install the Linux desktop and speak the test sentence
+        id: desktop
+        background: true
+        if: runner.os == 'Linux' && steps.inputs.outputs.skip != 'true'
+        run: cross/ci.sh setup
+      - wait: built
+      - name: Restore compiled Cargo dependencies
+        id: cargo
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.inputs.outputs.skip != 'true' && steps.built.outputs.cache-hit != 'true'
+        with:
+          path: |
+            ${{ runner.os == 'Windows' && 'D:/cargo' || '~/.cargo' }}/registry
+            cross/target/release/build
+            cross/target/release/licenses
+            cross/target/release/*.so
+            cross/target/release/*.dll
+          key: cargo-${{ matrix.os }}-${{ steps.inputs.outputs.rust }}-${{ hashFiles('cross/Cargo.lock', 'cross/Cargo.toml', 'cross/build.rs', 'Resources/Info.plist') }}
+          restore-keys: cargo-${{ matrix.os }}-${{ steps.inputs.outputs.rust }}-
+      - name: Keep the build script for unchanged inputs
+        if: steps.cargo.outputs.cache-hit == 'true'
+        # Cargo compares times, and a checkout is always newer. The cache key covers the content of these files.
+        run: touch -t 202001010000 cross/build.rs cross/Cargo.toml cross/Cargo.lock Resources/Info.plist
+      - wait: desktop
+      - run: cross/package.sh
         if: steps.inputs.outputs.skip != 'true'
+        env:
+          TALKY_PREBUILT: ${{ steps.built.outputs.cache-hit }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        background: true
         if: steps.inputs.outputs.skip != 'true'
         with:
           name: ${{ runner.os }}
@@ -112,3 +162,6 @@ jobs:
             .dist.noindex/*.tar.gz
           if-no-files-found: error
           include-hidden-files: true
+      - wait: [model, speech]
+      - run: cross/ci.sh check
+        if: steps.inputs.outputs.skip != 'true'
