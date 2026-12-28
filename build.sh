@@ -20,11 +20,22 @@ cp "$lib"/*.dylib "$dest/Frameworks/"
 cp -R "$lib/licenses" "$dest/Resources/"
 cp Resources/Models.json "$dest/Resources/"
 cp Resources/Info.plist "$dest/"
-swift tools/icon.swift
-iconutil -c icns .build.noindex/Talky.iconset -o "$dest/Resources/Talky.icns"
-swiftc -swift-version 5 -O -target arm64-apple-macos14.0 -file-prefix-map "$PWD"=. \
-    -import-objc-header include/transcribe.h -L "$dest/Frameworks" -ltranscribe \
-    -Xlinker -rpath -Xlinker @executable_path/../Frameworks Sources/Talky/*.swift -o "$dest/MacOS/Talky"
+# Join both tasks even if one fails, before using or cleaning up their output.
+(
+    swift tools/icon.swift
+    iconutil -c icns .build.noindex/Talky.iconset -o "$dest/Resources/Talky.icns"
+) &
+icon_pid=$!
+(
+    swiftc -j 4 -swift-version 5 -O -target arm64-apple-macos14.0 -file-prefix-map "$PWD"=. \
+        -import-objc-header include/transcribe.h -L "$dest/Frameworks" -ltranscribe \
+        -Xlinker -rpath -Xlinker @executable_path/../Frameworks Sources/Talky/*.swift -o "$dest/MacOS/Talky"
+) &
+compiler_pid=$!
+status=0
+wait "$icon_pid" || status=$?
+wait "$compiler_pid" || status=$?
+if (( status != 0 )); then exit "$status"; fi
 identity=${SIGN_IDENTITY:--}
 flags=()
 if [[ "$identity" == "Developer ID Application:"* ]]; then
