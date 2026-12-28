@@ -68,6 +68,9 @@ jobs:
             ~/.local/share/talky/models
             ~/AppData/Local/Talky/models
           key: model-whisper-small-Q8_0-${{ runner.os }}
+      - name: Stabilize Windows Cargo source paths
+        if: runner.os == 'Windows' && steps.inputs.outputs.skip != 'true'
+        run: bash cross/prepare-cache.sh
       - name: Restore compiled Cargo dependencies
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         if: steps.inputs.outputs.skip != 'true'
