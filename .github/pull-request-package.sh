@@ -29,6 +29,7 @@ wait "$download"
 [[ "$state" == "pull_request success .github/workflows/ci.yml"* ]] || { echo "Ignoring run $run: $state"; exit 0; }
 if command -v sha256sum > /dev/null; then sum=(sha256sum); else sum=(shasum -a 256); fi
 echo "${digest#sha256:}  $temp/package.zip" | "${sum[@]}" -c -
-unzip -q "$temp/package.zip" -d "$folder.new"
+# Git Bash on the Windows runners has no unzip.
+if command -v unzip > /dev/null; then unzip -q "$temp/package.zip" -d "$folder.new"; else 7z x -bso0 -o"$folder.new" "$temp/package.zip"; fi
 mv "$folder.new" "$folder"
 echo "Using the package from $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run"
