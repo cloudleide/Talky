@@ -5,6 +5,8 @@ on:
   pull_request:
 permissions:
   contents: read
+  actions: read
+  pull-requests: read
 jobs:
   package:
     runs-on: macos-26
@@ -13,7 +15,7 @@ jobs:
       - name: Check out
         run: |
           git init -q .
-          git fetch -q --depth=${{ github.event_name == 'pull_request' && 2 || 1 }} "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git fetch -q --depth=2 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
           git -c advice.detachedHead=false checkout -q FETCH_HEAD
       - name: Check for macOS inputs
         id: inputs
@@ -25,37 +27,81 @@ jobs:
             ':(exclude)cross/' ':(exclude)docs/' ':(exclude)README.md' ':(exclude)CHANGELOG.md'; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: Name the packages after their inputs
+        id: key
+        run: |
+          echo "built=mac-built-${{ steps.inputs.outputs.image }}-${{ hashFiles('Sources/**', 'Resources/**', 'include/**', 'build.sh', 'Makefile', 'tools/**') }}" >> "$GITHUB_OUTPUT"
+          echo "modules=mac-modules-${{ steps.inputs.outputs.image }}-${{ hashFiles('tools/icon.swift') }}" >> "$GITHUB_OUTPUT"
+      - name: Look for the packages of the merged pull request
+        id: merged
+        background: true
+        continue-on-error: true
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/pull-request-package.sh "${{ steps.key.outputs.built }}" "$RUNNER_TEMP/merged"
       - name: Restore the packages built from the same sources
         id: built
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: steps.inputs.outputs.skip != 'true'
         with:
           path: .dist.noindex
-          key: mac-built-${{ steps.inputs.outputs.image }}-${{ hashFiles('Sources/**', 'Resources/**', 'include/**', 'build.sh', 'Makefile', 'tools/**') }}
-      - name: Restore compiled system modules and the icon
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: steps.inputs.outputs.skip != 'true' && steps.built.outputs.cache-hit != 'true'
+          key: ${{ steps.key.outputs.built }}
+      - name: Check that main has the compiled system modules
+        id: modules
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.event_name == 'push' && steps.built.outputs.cache-hit != 'true'
         with:
           path: |
             .build.noindex/modules
             .build.noindex/icons
-          key: mac-modules-${{ steps.inputs.outputs.image }}-${{ hashFiles('tools/icon.swift') }}
+          key: ${{ steps.key.outputs.modules }}
+          lookup-only: true
+      - wait: merged
+      - name: Choose between finished packages and compiling
+        id: package
+        if: steps.inputs.outputs.skip != 'true'
+        env:
+          CACHED: ${{ steps.built.outputs.cache-hit }}
+          MODULES: ${{ steps.modules.outputs.cache-hit }}
+        run: |
+          # Without cached modules on main, compile once to store them for later builds.
+          if [[ "$CACHED" != true && "$MODULES" == true && -d "$RUNNER_TEMP/merged" ]]; then
+            mkdir -p .dist.noindex
+            cp "$RUNNER_TEMP"/merged/{Talky-*.dmg,Talky-*.pkg,SHA256SUMS} .dist.noindex/
+            touch .dist.noindex/from-pull-request
+            CACHED=true
+          fi
+          echo "ready=$CACHED" >> "$GITHUB_OUTPUT"
+          # A release looks for the plain name only and never ships a package that a pull request built.
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then echo "name=${{ steps.key.outputs.built }}"
+          elif [[ -f .dist.noindex/from-pull-request ]]; then echo "name=macOS-from-pull-request"
+          else echo "name=macOS"; fi >> "$GITHUB_OUTPUT"
+      - name: Restore compiled system modules and the icon
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.inputs.outputs.skip != 'true' && steps.package.outputs.ready != 'true'
+        with:
+          path: |
+            .build.noindex/modules
+            .build.noindex/icons
+          key: ${{ steps.key.outputs.modules }}
       - name: Start the disk image service while Swift compiles
         background: true
-        if: steps.inputs.outputs.skip != 'true' && steps.built.outputs.cache-hit != 'true'
+        if: steps.inputs.outputs.skip != 'true' && steps.package.outputs.ready != 'true'
         run: |
           # The first image on a fresh runner takes ten seconds longer than the next one.
           mkdir "$RUNNER_TEMP/warm"
           diskutil image create from --format UDZO "$RUNNER_TEMP/warm" "$RUNNER_TEMP/warm.dmg"
-      - run: ${{ steps.built.outputs.cache-hit == 'true' && 'tools/verify.sh' || 'make package' }}
+      - run: ${{ steps.package.outputs.ready == 'true' && 'tools/verify.sh' || 'make package' }}
         if: steps.inputs.outputs.skip != 'true'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: github.event_name == 'push'
+        if: steps.inputs.outputs.skip != 'true'
         with:
-          name: macOS
+          name: ${{ steps.package.outputs.name }}
           path: |
             .dist.noindex/*.dmg
             .dist.noindex/*.pkg
+            ${{ github.event_name == 'pull_request' && '.dist.noindex/SHA256SUMS' || '' }}
           if-no-files-found: error
           include-hidden-files: true
   cross:
@@ -74,7 +120,7 @@ jobs:
       - name: Check out
         run: |
           git init -q .
-          git fetch -q --depth=${{ github.event_name == 'pull_request' && 2 || 1 }} "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
+          git fetch -q --depth=2 "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" "$GITHUB_SHA"
           git -c advice.detachedHead=false checkout -q FETCH_HEAD
       - name: Check for Linux and Windows inputs
         id: inputs
@@ -93,6 +139,33 @@ jobs:
             ':(exclude)tools/' ':(exclude)docs/' ':(exclude)README.md' ':(exclude)CHANGELOG.md'; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
           fi
+      - name: Name the package after its inputs
+        id: key
+        run: |
+          echo "built=cross-built-${{ matrix.os }}-${{ steps.inputs.outputs.rust }}-${{ hashFiles('cross/**', 'Resources/**', 'include/**', '!cross/target/**', '!cross/ci.sh', '!cross/linux-setup.sh') }}" >> "$GITHUB_OUTPUT"
+          echo "cargo=cargo-${{ matrix.os }}-${{ steps.inputs.outputs.rust }}-${{ hashFiles('cross/Cargo.lock', 'cross/Cargo.toml', 'cross/build.rs', 'Resources/Info.plist') }}" >> "$GITHUB_OUTPUT"
+      - name: Look for the package of the merged pull request
+        id: merged
+        background: true
+        continue-on-error: true
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: .github/pull-request-package.sh "${{ steps.key.outputs.built }}" "$RUNNER_TEMP/merged"
+      - name: Check that main has the compiled dependencies
+        id: dependencies
+        background: true
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: github.event_name == 'push'
+        with:
+          path: |
+            ${{ runner.os == 'Windows' && 'D:/cargo' || '~/.cargo' }}/registry
+            cross/target/release/build
+            cross/target/release/licenses
+            cross/target/release/*.so
+            cross/target/release/*.dll
+          key: ${{ steps.key.outputs.cargo }}
+          lookup-only: true
       - name: Restore the speech model
         id: model
         background: true
@@ -117,7 +190,7 @@ jobs:
           path: |
             .dist.noindex
             cross/target/release/talky-tests*
-          key: cross-built-${{ matrix.os }}-${{ steps.inputs.outputs.rust }}-${{ hashFiles('cross/**', 'Resources/**', 'include/**', '!cross/target/**', '!cross/ci.sh', '!cross/linux-setup.sh') }}
+          key: ${{ steps.key.outputs.built }}
       - name: Restore Linux packages
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: runner.os == 'Linux' && steps.inputs.outputs.skip != 'true'
@@ -129,11 +202,33 @@ jobs:
         background: true
         if: runner.os == 'Linux' && steps.inputs.outputs.skip != 'true'
         run: cross/ci.sh setup
-      - wait: built
+      - wait: [built, merged, dependencies]
+      - name: Choose between a finished package and compiling
+        id: package
+        if: steps.inputs.outputs.skip != 'true'
+        env:
+          CACHED: ${{ steps.built.outputs.cache-hit }}
+          DEPENDENCIES: ${{ steps.dependencies.outputs.cache-hit }}
+        run: |
+          # Without cached dependencies on main, compile once to store them for later builds.
+          merged=${RUNNER_TEMP//\\//}/merged
+          if [[ "$CACHED" != true && "$DEPENDENCIES" == true && -d "$merged" ]]; then
+            mkdir -p .dist.noindex cross/target/release
+            cp "$merged"/.dist.noindex/Talky-* .dist.noindex/
+            cp "$merged"/cross/target/release/talky-tests* cross/target/release/
+            chmod +x cross/target/release/talky-tests*
+            touch .dist.noindex/from-pull-request
+            CACHED=true
+          fi
+          echo "ready=$CACHED" >> "$GITHUB_OUTPUT"
+          # A release looks for the plain name only and never ships a package that a pull request built.
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then echo "name=${{ steps.key.outputs.built }}"
+          elif [[ -f .dist.noindex/from-pull-request ]]; then echo "name=$RUNNER_OS-from-pull-request"
+          else echo "name=$RUNNER_OS"; fi >> "$GITHUB_OUTPUT"
       - name: Restore compiled Cargo dependencies
         id: cargo
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: steps.inputs.outputs.skip != 'true' && steps.built.outputs.cache-hit != 'true'
+        if: steps.inputs.outputs.skip != 'true' && steps.package.outputs.ready != 'true'
         with:
           path: |
             ${{ runner.os == 'Windows' && 'D:/cargo' || '~/.cargo' }}/registry
@@ -141,7 +236,7 @@ jobs:
             cross/target/release/licenses
             cross/target/release/*.so
             cross/target/release/*.dll
-          key: cargo-${{ matrix.os }}-${{ steps.inputs.outputs.rust }}-${{ hashFiles('cross/Cargo.lock', 'cross/Cargo.toml', 'cross/build.rs', 'Resources/Info.plist') }}
+          key: ${{ steps.key.outputs.cargo }}
           restore-keys: cargo-${{ matrix.os }}-${{ steps.inputs.outputs.rust }}-
       - name: Keep the build script for unchanged inputs
         if: steps.cargo.outputs.cache-hit == 'true'
@@ -151,15 +246,16 @@ jobs:
       - run: cross/package.sh
         if: steps.inputs.outputs.skip != 'true'
         env:
-          TALKY_PREBUILT: ${{ steps.built.outputs.cache-hit }}
+          TALKY_PREBUILT: ${{ steps.package.outputs.ready }}
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         background: true
         if: steps.inputs.outputs.skip != 'true'
         with:
-          name: ${{ runner.os }}
+          name: ${{ steps.package.outputs.name }}
           path: |
             .dist.noindex/*.zip
             .dist.noindex/*.tar.gz
+            ${{ github.event_name == 'pull_request' && 'cross/target/release/talky-tests*' || '' }}
           if-no-files-found: error
           include-hidden-files: true
       - wait: [model, speech]
