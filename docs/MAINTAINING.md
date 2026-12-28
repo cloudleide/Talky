@@ -19,6 +19,8 @@ Before shipping, check a clean first launch, model download and selection, micro
 
 Use `make install` for a local installation. It quits Talky and writes to /Applications. For repeated development installs, set SIGN_IDENTITY to a stable local signing identity before building to reduce permission resets. Public packages use ad hoc signing by default. Never include a personal development certificate in public builds.
 
+`tools/verify.sh` checks the finished DMG and PKG and runs the smoke test on the app inside the PKG. The build workflow keeps the packages of a passing build under a hash of `Sources`, `Resources`, `include`, `tools`, `build.sh` and the `Makefile`, plus the runner image. When all of them are unchanged it verifies and uploads those packages instead of compiling again. A new input outside these paths must be added to that key in `.github/workflows/ci.yml`.
+
 ## Windows and Linux
 
 `cross/package.sh` runs the unit tests, builds, packages into `.dist.noindex` and runs `talky --smoke-test` from a freshly unpacked copy. It works on Linux and on Windows in Git Bash with 7-Zip. On a Mac, `cargo test` in `cross/` runs the shared logic against the macOS runtime, but there is no tray app to start. `cross/ci.sh` is what the hosted runners add: `--smoke-test --desktop` sends each offered key and reads it back, round-trips the clipboard and creates the tray icon, on Linux inside Xvfb. Then `--self-test` downloads Whisper Small through the app's own downloader and transcribes a sentence spoken by the system's speech synthesizer. On Linux it finally starts the tray app, holds Right Ctrl while a PulseAudio null sink plays that sentence into the default microphone, and expects the transcript in the history and the earlier clipboard text restored.
