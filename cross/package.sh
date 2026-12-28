@@ -4,8 +4,9 @@ set -euo pipefail
 cd "$(dirname "$0")"
 version=$(sed -n 's/.*<key>CFBundleShortVersionString<\/key><string>\([^<]*\)<.*/\1/p' ../Resources/Info.plist)
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+# Let Cargo compile the app and test harness together, then run the built tests.
+cargo build --release --locked --bins --tests
 cargo test --release --locked
-cargo build --release --locked
 out=target/release
 dist=$PWD/../.dist.noindex
 if [[ "$(uname -s)" == Linux ]]; then name="Talky-$version-linux-x64"; else name="Talky-$version-windows-x64"; fi
