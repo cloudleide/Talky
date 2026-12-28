@@ -4,12 +4,13 @@ set -euo pipefail
 cd "$(dirname "$0")"
 version=$(sed -n 's/.*<key>CFBundleShortVersionString<\/key><string>\([^<]*\)<.*/\1/p' ../Resources/Info.plist)
 [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
-# Explain dependency rebuilds even when the Windows runner restored a matching cache.
-if [[ "${RUNNER_OS:-}" == Windows ]]; then
-    export CARGO_LOG="${CARGO_LOG:-cargo::core::compiler::fingerprint=info}"
-fi
 # Let Cargo compile the app and test harness together, then run the built tests.
-cargo build --release --locked --bins --tests
+if [[ "${RUNNER_OS:-}" == Windows ]]; then
+    # Keep Cargo's Dirty reasons without printing every fresh crate and rustc invocation.
+    cargo build --release --locked --bins --tests -v 2>&1 | sed -E '/^ +(Fresh|Running) /d'
+else
+    cargo build --release --locked --bins --tests
+fi
 cargo test --release --locked
 out=target/release
 dist=$PWD/../.dist.noindex
