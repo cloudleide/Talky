@@ -2,11 +2,11 @@
 
 ## Supported versions
 
-Only the [latest release](https://github.com/ryke-ai/Talky/releases/latest) gets fixes. Please update before reporting.
+Only the [latest release](https://github.com/cloudleide/Talky/releases/latest) gets fixes. Please update before reporting.
 
 ## Reporting a vulnerability
 
-Report it privately through [**Report a vulnerability**](https://github.com/ryke-ai/Talky/security/advisories/new). Do not open a public issue for it.
+Report it privately through [**Report a vulnerability**](https://github.com/cloudleide/Talky/security/advisories/new). Do not open a public issue for it.
 
 Please include the Talky version, the system, what an attacker needs and what they gain. Leave out private speech, transcripts and credentials. You will get an answer once a maintainer has looked at the report, and credit in the release notes if you want it.
 

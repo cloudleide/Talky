@@ -422,7 +422,7 @@ final class Talky: NSObject, NSApplicationDelegate, ObservableObject {
         let now = Date().timeIntervalSince1970
         guard force || (updates && now - prefs.double(forKey: "updateChecked") > 86_400) else { return }
         prefs.set(now, forKey: "updateChecked")
-        let url = URL(string: "https://api.github.com/repos/ryke-ai/Talky/releases/latest")!
+        let url = URL(string: "https://api.github.com/repos/cloudleide/Talky/releases/latest")!
         URLSession.shared.dataTask(with: url) { data, _, _ in
             guard let data, let latest = try? JSONDecoder().decode(Release.self, from: data),
                   latest.html_url.scheme == "https", latest.html_url.host == "github.com" else { return }

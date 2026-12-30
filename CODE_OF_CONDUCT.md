@@ -61,7 +61,7 @@ representative at an online or offline event.
 Instances of abusive, harassing, or otherwise unacceptable behavior may be
 reported to the community leaders responsible for enforcement at
 the private report form at
-https://github.com/ryke-ai/Talky/security/advisories/new, with "Conduct" in the title.
+https://github.com/cloudleide/Talky/security/advisories/new, with "Conduct" in the title.
 All complaints will be reviewed and investigated promptly and fairly.
 
 All community leaders are obligated to respect the privacy and security of the

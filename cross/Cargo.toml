@@ -2,7 +2,7 @@
 name = "talky"
 description = "Local push-to-talk dictation for Windows and Linux"
 license = "Apache-2.0"
-repository = "https://github.com/ryke-ai/Talky"
+repository = "https://github.com/cloudleide/Talky"
 edition = "2024"
 publish = false
 

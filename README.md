@@ -5,12 +5,12 @@
 <p align="center">Local push-to-talk dictation for macOS, Windows and Linux.<br>Hold a key, speak, release. Nothing you say leaves your computer.</p>
 
 <p align="center">
-<a href="https://github.com/ryke-ai/Talky/actions/workflows/ci.yml"><img src="https://github.com/ryke-ai/Talky/actions/workflows/ci.yml/badge.svg" alt="Build"></a>
-<a href="https://github.com/ryke-ai/Talky/releases/latest"><img src="https://img.shields.io/github/v/release/ryke-ai/Talky" alt="Latest release"></a>
-<a href="LICENSE"><img src="https://img.shields.io/github/license/ryke-ai/Talky" alt="License"></a>
+<a href="https://github.com/cloudleide/Talky/actions/workflows/ci.yml"><img src="https://github.com/cloudleide/Talky/actions/workflows/ci.yml/badge.svg" alt="Build"></a>
+<a href="https://github.com/cloudleide/Talky/releases/latest"><img src="https://img.shields.io/github/v/release/cloudleide/Talky" alt="Latest release"></a>
+<a href="LICENSE"><img src="https://img.shields.io/github/license/cloudleide/Talky" alt="License"></a>
 </p>
 
-<p align="center"><a href="https://github.com/ryke-ai/Talky/releases/latest"><b>Download</b></a> · <a href="#install">Install</a> · <a href="#windows-and-linux">Windows and Linux</a> · <a href="#privacy-and-storage">Privacy</a> · <a href="CONTRIBUTING.md">Contributing</a></p>
+<p align="center"><a href="https://github.com/cloudleide/Talky/releases/latest"><b>Download</b></a> · <a href="#install">Install</a> · <a href="#windows-and-linux">Windows and Linux</a> · <a href="#privacy-and-storage">Privacy</a> · <a href="CONTRIBUTING.md">Contributing</a></p>
 
 ## What it does
 
