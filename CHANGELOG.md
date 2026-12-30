@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.15.0](docs/releases/1.15.0.md)
+
+Talky for Mac brings dictations, dictionary entries and snippets together in one window. Search your settings, practice the Fn key without a microphone and see your input level as you speak.
+
 ## [1.14.0](docs/releases/1.14.0.md)
 
 The interface is now in English as well as German and follows the language of the system.

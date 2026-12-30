@@ -34,21 +34,6 @@ struct Stats: Codable {
     }
 }
 
-enum Tab: String, CaseIterable {
-    case dictate = "Diktieren", words = "Wörterbuch", snippets = "Textbausteine", styles = "Stil", models = "Modelle", history = "Verlauf", general = "Allgemein"
-    var title: String { tr(rawValue) }
-    var symbol: String {
-        switch self {
-        case .dictate: "waveform"
-        case .words: "character.book.closed"
-        case .snippets: "text.badge.plus"
-        case .styles: "textformat"
-        case .models: "square.stack.3d.up"
-        case .history: "clock.arrow.circlepath"
-        case .general: "gearshape"
-        }
-    }
-}
 
 final class Talky: NSObject, NSApplicationDelegate, ObservableObject {
     static let version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "0"
@@ -84,8 +69,8 @@ final class Talky: NSObject, NSApplicationDelegate, ObservableObject {
     @Published var suggestions: [Term] = stored("suggestions", []) { didSet { store(suggestions, "suggestions"); update() } }
     /// The spelling learned last, while it can still be taken back from the menu and the overlay.
     @Published var recent: Term? { didSet { update() } }
-    /// The dictation that is open for correction.
-    @Published var correcting: Entry?
+    /// At most one sheet can edit a library item at a time.
+    @Published var editor: Editor?
     var dismissed: [String] = stored("dismissed", []) { didSet { store(dismissed, "dismissed") } }
     @Published var stats: Stats = stored("stats", Stats()) { didSet { store(stats, "stats") } }
 
@@ -99,8 +84,14 @@ final class Talky: NSObject, NSApplicationDelegate, ObservableObject {
     @Published var canPaste = false
     @Published var login = false
     @Published var choices = Model.installed
-    @Published var tab = Tab.dictate
-    @Published var copied: UUID?
+    @Published var page = SectionID.history
+    @Published var prefPage = PrefID.general
+    @Published var historyVisible = pref("historyVisible", true) {
+        didSet { prefs.set(historyVisible, forKey: "historyVisible") }
+    }
+    @Published var query = ""
+    @Published var notice: Notice?
+    @Published var began = Date()
     @Published var message = ""
     /// The overlay offers to take back the word it names.
     @Published var undoable = false
@@ -126,7 +117,9 @@ final class Talky: NSObject, NSApplicationDelegate, ObservableObject {
     var forgetting: DispatchWorkItem?
 
     var status: NSStatusItem?
-    var window: NSWindow?
+    var workspace: Workspace?
+    var preferences: SettingsWindow?
+    var practice: PracticeWindow?
     var panel: NSPanel?
     var recorder: Recorder?
     var timer: Timer?
@@ -135,7 +128,7 @@ final class Talky: NSObject, NSApplicationDelegate, ObservableObject {
     /// `nil` until this recording has looked for playing media.
     var pausedMedia: Bool?
     lazy var toggleItem = item("Aufnahme starten", #selector(toggle), "mic")
-    lazy var permissionItem = item("Automatisches Einfügen aktivieren …", #selector(openPreferences), "text.cursor")
+    lazy var permissionItem = item("Automatisches Einfügen aktivieren …", #selector(openPrivacySettings), "text.cursor")
     lazy var releaseItem = item("", #selector(openRelease), "arrow.down.circle")
     lazy var suggestionItem = item("", #selector(openWords), "sparkles")
     lazy var undoItem = item("", #selector(undoLearning), "arrow.uturn.backward")
@@ -143,6 +136,7 @@ final class Talky: NSObject, NSApplicationDelegate, ObservableObject {
     // MARK: Menu bar
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        configureCommands()
         let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         status.autosaveName = "Talky"
         status.isVisible = true
@@ -151,21 +145,22 @@ final class Talky: NSObject, NSApplicationDelegate, ObservableObject {
         self.status = status
 
         escape.pressed = { [weak self] in self?.cancel() }
-        fn = Keys.watch(fn: { [weak self] in self?.press($0) }, escape: { [weak self] in if self?.escape.active != true { self?.cancel() } })
+        fn = Keys.watch(fn: { [weak self] in self?.handleFn($0) }, escape: { [weak self] in if self?.escape.active != true { self?.cancel() } })
         NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.willSleepNotification, object: nil, queue: .main) { _ in self.cancel() }
         Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { _ in
-            if self.window?.isVisible == true { self.refresh() }
+            if self.preferences?.win.isVisible == true || self.workspace?.win.isVisible == true { self.refresh() }
         }
         Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { _ in self.checkForUpdate() }
         refresh()
         update()
         checkForUpdate()
-        if !choices.contains(model) {
-            tab = .models
-            settings()
+        if CommandLine.arguments.contains("--settings") {
+            openPreferences()
+        } else if !choices.contains(model) {
+            settings(.language)
         } else if !mic || (!canPaste && !prefs.bool(forKey: "pasteSetupShown")) {
             prefs.set(true, forKey: "pasteSetupShown")
-            settings()
+            settings(mic ? .privacy : .audio)
         }
     }
 
@@ -195,7 +190,10 @@ final class Talky: NSObject, NSApplicationDelegate, ObservableObject {
             item("Letztes Diktat einfügen", #selector(pasteLast), "text.insert"),
             item("Letztes Diktat kopieren", #selector(copyLast), "doc.on.doc"),
             item("Letztes Diktat korrigieren …", #selector(correctLast), "pencil"),
-            item("Verlauf", #selector(openHistory), "clock.arrow.circlepath"),
+            .separator(),
+            item("Diktate", #selector(openHistory), "waveform"),
+            item("Wörterbuch", #selector(openWords), "text.book.closed"),
+            item("Bausteine", #selector(openClips), "text.quote"),
             .separator(),
             permissionItem, suggestionItem, undoItem, releaseItem,
             item("Einstellungen …", #selector(openPreferences), "gearshape", key: ","),
@@ -244,18 +242,16 @@ final class Talky: NSObject, NSApplicationDelegate, ObservableObject {
         refresh()
     }
 
-    @objc func openWords() { tab = .words; settings() }
-    @objc func openHistory() { tab = .history; settings() }
-    @objc func openPreferences() { tab = .dictate; settings() }
     @objc func quit() { NSApp.terminate(nil) }
     @objc func copyLast() {
         if let text = last ?? history.first?.text { copy(text); flash(HUD.copied) } else { flash(tr("Verlauf leer")) }
     }
     /// Opens the last dictation for correction, for apps whose text fields Talky cannot read.
-    @objc func correctLast() {
+    @MainActor @objc func correctLast() {
+        guard editor == nil else { return }
         guard let entry = history.first(where: { $0.text == last }) ?? last.map({ Entry(text: $0) }) ?? history.first else { flash(tr("Verlauf leer")); return }
         openHistory()
-        correcting = entry
+        editor = .correction(entry)
     }
     /// Inserts the last dictation again, for when it landed in the wrong place.
     @objc func pasteLast() {
@@ -287,14 +283,15 @@ final class Talky: NSObject, NSApplicationDelegate, ObservableObject {
     func start() {
         if testing { cancel() }
         guard !busy, recorder == nil else { return }
-        guard mic else { settings(); return }
-        guard Model.installed.contains(model) else { tab = .models; settings(); return }
+        guard mic else { DispatchQueue.main.async { self.settings(.audio) }; return }
+        guard Model.installed.contains(model) else { DispatchQueue.main.async { self.settings(.language) }; return }
         idle?.cancel()
         finishLearning()
         do {
             let audio = try Recorder(device: input, gain: gain)
             audio.lost = { [weak self] in self?.stop() }
             recorder = audio
+            began = Date()
             recording = true
             escape.set(true)
             meter.levels = Meter.idle
