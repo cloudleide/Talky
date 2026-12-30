@@ -180,18 +180,5 @@ if arguments.contains("--smoke-test") {
     let delegate = Talky()
     app.setActivationPolicy(.accessory)
     app.delegate = delegate
-    // A menu bar app shows no main menu, but text fields take their shortcuts from it.
-    let edit = NSMenu(title: tr("Bearbeiten"))
-    for (title, action, key) in [
-        ("Widerrufen", Selector(("undo:")), "z"), ("Wiederholen", Selector(("redo:")), "Z"),
-        ("Ausschneiden", #selector(NSText.cut(_:)), "x"), ("Kopieren", #selector(NSText.copy(_:)), "c"),
-        ("Einsetzen", #selector(NSText.paste(_:)), "v"), ("Alles auswählen", #selector(NSText.selectAll(_:)), "a"),
-        ("Schließen", #selector(NSWindow.performClose(_:)), "w"),
-    ] { edit.addItem(withTitle: tr(title), action: action, keyEquivalent: key) }
-    let bar = NSMenu()
-    let holder = NSMenuItem()
-    holder.submenu = edit
-    bar.addItem(holder)
-    app.mainMenu = bar
     app.run()
 }
