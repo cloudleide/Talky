@@ -8,6 +8,12 @@ func pref<T>(_ key: String, _ fallback: T) -> T { prefs.object(forKey: key) as? 
 func stored<T: Decodable>(_ key: String, _ fallback: T) -> T {
     prefs.data(forKey: key).flatMap { try? JSONDecoder().decode(T.self, from: $0) } ?? fallback
 }
+/// The interface is written in German. English comes from Resources/en.lproj,
+/// which SwiftUI reads by itself for text written directly into a view.
+func tr(_ text: String, _ values: CVarArg...) -> String {
+    let found = Bundle.main.localizedString(forKey: text, value: text, table: nil)
+    return values.isEmpty ? found : String(format: found, arguments: values)
+}
 func store<T: Encodable>(_ value: T, _ key: String) { prefs.set(try? JSONEncoder().encode(value), forKey: key) }
 
 struct Entry: Codable, Identifiable {
@@ -30,6 +36,7 @@ struct Stats: Codable {
 
 enum Tab: String, CaseIterable {
     case dictate = "Diktieren", words = "Wörterbuch", snippets = "Textbausteine", styles = "Stil", models = "Modelle", history = "Verlauf", general = "Allgemein"
+    var title: String { tr(rawValue) }
     var symbol: String {
         switch self {
         case .dictate: "waveform"
@@ -200,7 +207,7 @@ final class Talky: NSObject, NSApplicationDelegate, ObservableObject {
     }
 
     func item(_ title: String, _ action: Selector, _ symbol: String, key: String = "") -> NSMenuItem {
-        let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+        let item = NSMenuItem(title: tr(title), action: action, keyEquivalent: key)
         item.target = self
         item.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
         return item
@@ -208,16 +215,16 @@ final class Talky: NSObject, NSApplicationDelegate, ObservableObject {
 
     /// Mirrors the current state in the menu. The menu bar icon itself never changes.
     func update() {
-        toggleItem.title = recording ? "Aufnahme beenden" : busy ? "Transkribiere …" : "Aufnahme starten"
+        toggleItem.title = tr(recording ? "Aufnahme beenden" : busy ? "Transkribiere …" : "Aufnahme starten")
         toggleItem.action = busy ? nil : #selector(toggle)
         toggleItem.image = NSImage(systemSymbolName: recording ? "stop.circle" : "mic", accessibilityDescription: nil)
-        releaseItem.title = "Talky \(release?.version ?? "") ist verfügbar …"
+        releaseItem.title = tr("Talky %@ ist verfügbar …", release?.version ?? "")
         releaseItem.isHidden = release == nil
-        suggestionItem.title = suggestions.count == 1 ? "Wortvorschlag prüfen …" : "\(suggestions.count) Wortvorschläge prüfen …"
+        suggestionItem.title = suggestions.count == 1 ? tr("Wortvorschlag prüfen …") : tr("%lld Wortvorschläge prüfen …", suggestions.count)
         suggestionItem.isHidden = suggestions.isEmpty
-        undoItem.title = "„\(recent?.word ?? "")“ wieder vergessen"
+        undoItem.title = tr("„%@“ wieder vergessen", recent?.word ?? "")
         undoItem.isHidden = recent == nil
-        status?.button?.toolTip = recording ? "Talky nimmt auf" : "Talky"
+        status?.button?.toolTip = recording ? tr("Talky nimmt auf") : "Talky"
         if status?.isVisible == false { status?.isVisible = true }
     }
 
@@ -242,17 +249,17 @@ final class Talky: NSObject, NSApplicationDelegate, ObservableObject {
     @objc func openPreferences() { tab = .dictate; settings() }
     @objc func quit() { NSApp.terminate(nil) }
     @objc func copyLast() {
-        if let text = last ?? history.first?.text { copy(text); flash(HUD.copied) } else { flash("Verlauf leer") }
+        if let text = last ?? history.first?.text { copy(text); flash(HUD.copied) } else { flash(tr("Verlauf leer")) }
     }
     /// Opens the last dictation for correction, for apps whose text fields Talky cannot read.
     @objc func correctLast() {
-        guard let entry = history.first(where: { $0.text == last }) ?? last.map({ Entry(text: $0) }) ?? history.first else { flash("Verlauf leer"); return }
+        guard let entry = history.first(where: { $0.text == last }) ?? last.map({ Entry(text: $0) }) ?? history.first else { flash(tr("Verlauf leer")); return }
         openHistory()
         correcting = entry
     }
     /// Inserts the last dictation again, for when it landed in the wrong place.
     @objc func pasteLast() {
-        guard let text = last ?? history.first?.text else { flash("Verlauf leer"); return }
+        guard let text = last ?? history.first?.text else { flash(tr("Verlauf leer")); return }
         deliver(text, to: NSWorkspace.shared.frontmostApplication)
     }
     /// Menu and button recordings are hands-free: they run until stopped.
@@ -368,7 +375,7 @@ final class Talky: NSObject, NSApplicationDelegate, ObservableObject {
     /// Shows the input level for a few seconds without transcribing anything.
     func testMicrophone() {
         guard recorder == nil, !busy, mic else { return }
-        guard let audio = try? Recorder(device: input, gain: gain) else { flash("Mikrofon nicht verfügbar"); return }
+        guard let audio = try? Recorder(device: input, gain: gain) else { flash(tr("Mikrofon nicht verfügbar")); return }
         audio.lost = { [weak self] in self?.cancel() }
         (recorder, testing, meter.levels) = (audio, true, Meter.idle)
         timer = Timer.scheduledTimer(withTimeInterval: 0.06, repeats: true) { _ in self.meter.push(audio.level) }

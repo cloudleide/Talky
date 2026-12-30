@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <plist version="1.0"><dict>
 <key>CFBundleIconFile</key><string>Talky.icns</string>
+<key>CFBundleDevelopmentRegion</key><string>en</string>
+<key>CFBundleLocalizations</key><array><string>en</string><string>de</string></array>
 <key>CFBundleName</key><string>Talky</string>
 <key>CFBundleIdentifier</key><string>local.talky.dictation</string>
 <key>CFBundleExecutable</key><string>Talky</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>19</string>
-<key>CFBundleShortVersionString</key><string>1.13.0</string>
+<key>CFBundleVersion</key><string>20</string>
+<key>CFBundleShortVersionString</key><string>1.14.0</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
 <key>NSHumanReadableCopyright</key><string>© 2026 Felix Wodlei. Apache License 2.0.</string>
 <key>LSUIElement</key><true/>

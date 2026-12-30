@@ -68,7 +68,7 @@ impl Model {
     fn download(&self, part: &Path, stop: &AtomicBool, progress: &AtomicU64) -> Result<(), String> {
         fs::create_dir_all(folder()).map_err(|error| error.to_string())?;
         let agent = ureq::Agent::new_with_config(ureq::Agent::config_builder().timeout_connect(Some(Duration::from_secs(30))).build());
-        let response = agent.get(&self.url).call().map_err(|error| format!("Download nicht verfügbar: {error}"))?;
+        let response = agent.get(&self.url).call().map_err(|error| crate::words::fill("Download nicht verfügbar: {}", &[&error.to_string()]))?;
         let mut body = response.into_body().into_reader();
         let mut file = fs::File::create(part).map_err(|error| error.to_string())?;
         self.copy(&mut body, Some(&mut file), stop, progress)
@@ -81,7 +81,7 @@ impl Model {
             if stop.load(Ordering::Relaxed) {
                 return Err("Download abgebrochen.".into());
             }
-            let count = from.read(&mut chunk).map_err(|error| format!("Download unterbrochen: {error}"))?;
+            let count = from.read(&mut chunk).map_err(|error| crate::words::fill("Download unterbrochen: {}", &[&error.to_string()]))?;
             if count == 0 {
                 break;
             }

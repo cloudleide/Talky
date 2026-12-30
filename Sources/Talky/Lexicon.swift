@@ -311,7 +311,7 @@ extension Talky {
             let listed = (terms + suggestions).contains { $0.word == term.word && $0.heard.contains(term.heard[0]) }
             guard !listed, !dismissed.contains(term.key) else { continue }
             watch.taught[term.heard[0]] = term
-            if auto && sure { learned(term) } else { suggestions.insert(term, at: 0); flash("Vorschlag: \(term.word)") }
+            if auto && sure { learned(term) } else { suggestions.insert(term, at: 0); flash(tr("Vorschlag: %@", term.word)) }
         }
     }
 
@@ -323,7 +323,7 @@ extension Talky {
         let work = DispatchWorkItem { [weak self] in self?.recent = nil }
         forgetting = work
         DispatchQueue.main.asyncAfter(deadline: .now() + 600, execute: work)
-        flash("Gelernt: \(term.word)", undo: true)
+        flash(tr("Gelernt: %@", term.word), undo: true)
     }
 
     /// Removes a learned spelling or a suggestion. `forGood` keeps Talky from learning it again.
@@ -342,7 +342,7 @@ extension Talky {
     @objc func undoLearning() {
         guard let recent else { return }
         forget(recent)
-        flash("Vergessen: \(recent.word)")
+        flash(tr("Vergessen: %@", recent.word))
     }
 
     /// Accepts a suggestion into the dictionary, or drops it for good.

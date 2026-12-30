@@ -34,7 +34,8 @@ cargo test                         # the shared logic, also runs on a Mac
 - **Add a check for what you changed.** The Mac app checks itself in `Sources/Talky/main.swift`, the Rust crate with `#[cfg(test)]` modules next to the code. Tests must not write preferences or settings files, because the built app shares them with the installed one.
 - **Stay local.** Talky does not send speech, text or usage data anywhere. A change that adds a network request needs a very good reason and a switch.
 - **Pin what the build downloads.** Runtimes and models are checked against a SHA-256 digest. GitHub Actions are pinned to a commit.
-- **Match the code around you.** Short files, plain names, comments that say why. Code and comments are in English, the interface is in German.
+- **Match the code around you.** Short files, plain names, comments that say why. Code and comments are in English.
+- **Write interface text in both languages.** German is written in the source. Add the English to `Resources/en.lproj/Localizable.strings` for the Mac app and to the table in `cross/src/words.rs` for the tray edition, with the German text as the key.
 - **Describe what you tested by hand.** The automated checks cannot see the menu, the permissions dialogs or whether another app took the paste. The lists in `docs/MAINTAINING.md` show what to try.
 
 ## Pull requests

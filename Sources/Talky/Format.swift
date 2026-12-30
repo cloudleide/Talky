@@ -6,18 +6,18 @@ enum Style: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
     var name: String {
         switch self {
-        case .plain: "Wie gesprochen"
-        case .formal: "Förmlich"
-        case .casual: "Locker"
-        case .lower: "Sehr locker"
+        case .plain: tr("Wie gesprochen")
+        case .formal: tr("Förmlich")
+        case .casual: tr("Locker")
+        case .lower: tr("Sehr locker")
         }
     }
     var hint: String {
         switch self {
-        case .plain: "Talky ändert nichts."
-        case .formal: "Großer Anfang, Punkt am Ende."
-        case .casual: "Ohne Punkt am Ende, wie im Chat."
-        case .lower: "alles klein und ohne punkt am ende"
+        case .plain: tr("Talky ändert nichts.")
+        case .formal: tr("Großer Anfang, Punkt am Ende.")
+        case .casual: tr("Ohne Punkt am Ende, wie im Chat.")
+        case .lower: tr("alles klein und ohne punkt am ende")
         }
     }
 

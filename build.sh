@@ -22,6 +22,8 @@ cp -R "$lib/licenses" "$dest/Resources/"
 cp LICENSE "$dest/Resources/licenses/LICENSE.talky"
 cp NOTICE "$dest/Resources/licenses/NOTICE.talky"
 cp Resources/Models.json "$dest/Resources/"
+# German is written in the source. The folders tell macOS which languages the app has.
+cp -R Resources/*.lproj "$dest/Resources/"
 cp Resources/Info.plist "$dest/"
 # System modules take longer to compile than Talky, and the icon follows from its script. CI caches both.
 modules=$PWD/.build.noindex/modules

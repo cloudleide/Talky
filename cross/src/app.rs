@@ -1,4 +1,4 @@
-use crate::{audio::{self, Recorder, Sound}, catalog::{self, Model}, config::{self, Config}, format::{self, Style}, keys::{Action, Key, Trigger}, lexicon, platform, speech::Speech, tray::{self, Item, State, View}};
+use crate::{audio::{self, Recorder, Sound}, catalog::{self, Model}, config::{self, Config}, format::{self, Style}, keys::{Action, Key, Trigger}, lexicon, platform, speech::Speech, tray::{self, Item, State, View}, words::{self, fill, tr}};
 use std::{fs, path::PathBuf, sync::{Arc, atomic::{AtomicBool, AtomicU64, Ordering}, mpsc::{self, Receiver, RecvTimeoutError, Sender}}, thread, time::{Duration, Instant, SystemTime}};
 
 pub const VERSION: &str = env!("TALKY_VERSION");
@@ -136,6 +136,7 @@ impl App {
             limit: platform::limit(), trigger: Trigger::default(), was: (false, false), recorder: None, busy: false, loaded: false,
             ended: Instant::now(), checked: Instant::now(), target: 0, download: None, events, jobs, output,
         };
+        words::set(&app.config.interface);
         // Leave a file with every setting in it, to edit by hand.
         if stamp().is_none() {
             let _ = app.config.save();
@@ -159,6 +160,7 @@ impl App {
                 Ok(config) => (self.config, self.broken) = (config, None),
                 Err(error) => self.broken = Some(error),
             }
+            words::set(&self.config.interface);
         }
     }
 
@@ -168,7 +170,7 @@ impl App {
         }
         edit(&mut self.config);
         if let Err(error) = self.config.save() {
-            self.message = format!("Einstellungen nicht gespeichert: {error}");
+            self.message = fill("Einstellungen nicht gespeichert: {}", &[&error]);
         }
         self.saved = stamp();
     }
@@ -312,7 +314,7 @@ impl App {
             let new = lexicon::add(&mut config.terms, &word, &heard);
             (heard, word, new)
         }).collect());
-        self.message = format!("Gelernt: {}", learned.iter().map(|(heard, word, _)| format!("{word} statt {heard}")).collect::<Vec<_>>().join(", "));
+        self.message = fill("Gelernt: {}", &[&learned.iter().map(|(heard, word, _)| fill("{} statt {}", &[word, heard])).collect::<Vec<_>>().join(", ")]);
         self.learned = learned;
     }
 
@@ -356,7 +358,7 @@ impl App {
                 self.refresh();
                 match result {
                     Ok(()) => {
-                        self.message = format!("{} ist bereit", model.name);
+                        self.message = fill("{} ist bereit", &[&model.name]);
                         if self.model().is_none() {
                             self.change(|config| config.model = model.file);
                         }
@@ -390,6 +392,10 @@ impl App {
             },
             "abort" => drop(self.download.as_ref().map(|download| download.stop.store(true, Ordering::Relaxed))),
             "language" => self.change(|config| config.language = value),
+            "interface" => {
+                self.change(|config| config.interface = value);
+                words::set(&self.config.interface);
+            }
             "key" => self.change(|config| config.key = value),
             "paste" => self.change(|config| config.paste = value),
             "style" => self.change(|config| config.style = Style::ALL.iter().find(|style| style.1 == value).map_or(Style::Plain, |style| style.0)),
@@ -414,13 +420,13 @@ impl App {
     fn status(&self) -> String {
         let key = Key::named(&self.config.key).1;
         if let Some(error) = &self.broken {
-            format!("config.json ist fehlerhaft und wird nicht überschrieben: {error}")
+            fill("config.json ist fehlerhaft und wird nicht überschrieben: {}", &[error])
         } else if self.recorder.is_some() {
             if self.trigger.locked { "Nimmt auf. Zum Beenden die Taste drücken.".into() } else { "Nimmt auf …".into() }
         } else if self.busy {
             "Transkribiere …".into()
         } else if let Some(download) = &self.download {
-            format!("Lade {} … {} %", download.model.name, download.done.load(Ordering::Relaxed) * 100 / download.model.size)
+            fill("Lade {} … {} %", &[&download.model.name, &(download.done.load(Ordering::Relaxed) * 100 / download.model.size).to_string()])
         } else if !self.message.is_empty() {
             self.message.clone()
         } else if self.model().is_none() {
@@ -428,7 +434,7 @@ impl App {
         } else if self.limit.is_some() {
             "Bereit. Aufnahme über dieses Menü.".into()
         } else {
-            format!("Bereit. {key} halten und sprechen.")
+            fill("Bereit. {} halten und sprechen.", &[tr(key)])
         }
     }
 
@@ -444,7 +450,7 @@ impl App {
             if self.installed.contains(&model.file) {
                 Item::check(format!("model:{}", model.file), &model.name, model.file == config.model)
             } else {
-                Item::new(format!("model:{}", model.file), format!("{} laden ({} MB)", model.name, model.megabytes())).enabled(self.download.is_none())
+                Item::new(format!("model:{}", model.file), fill("{} laden ({} MB)", &[&model.name, &model.megabytes().to_string()])).enabled(self.download.is_none())
             }
         });
         let other = (!LANGUAGES.iter().any(|language| language.1 == config.language)).then_some((config.language.as_str(), config.language.as_str()));
@@ -459,25 +465,29 @@ impl App {
             Item::new("copy", "Letztes Diktat kopieren").enabled(self.last.is_some() || !self.history.is_empty()),
             Item::new("learn", "Korrektur aus Zwischenablage lernen").enabled(self.last.is_some() || !self.history.is_empty()),
         ]);
-        menu.extend(self.learned.first().map(|(_, word, _)| Item::new("forget", format!("„{word}“ wieder vergessen"))));
+        menu.extend(self.learned.first().map(|(_, word, _)| Item::new("forget", fill("„{}“ wieder vergessen", &[word]))));
         menu.extend([
-            Item::Menu("Verlauf".into(), entries.chain([
+            Item::Menu(tr("Verlauf").into(), entries.chain([
                 Item::Separator, Item::check("remember", "Verlauf speichern", config.remember), Item::new("clear", "Verlauf löschen"),
             ]).collect()),
             Item::Separator,
-            Item::Menu("Modell".into(), models.chain(self.download.as_ref().map(|_| Item::new("abort", "Download abbrechen"))).chain([
+            Item::Menu(tr("Modell").into(), models.chain(self.download.as_ref().map(|_| Item::new("abort", "Download abbrechen"))).chain([
                 Item::Separator, Item::new("models", "Modellordner öffnen"),
             ]).collect()),
-            Item::Menu("Sprache".into(), languages.collect()),
+            Item::Menu(tr("Sprache").into(), languages.collect()),
+            // Each language is named in itself, so it can be found in either one.
+            Item::Menu(tr("Oberfläche").into(), [("", tr("Automatisch")), ("de", "Deutsch"), ("en", "English")].into_iter().map(|(code, name)| {
+                Item::Action { id: format!("interface:{code}"), label: name.into(), enabled: true, checked: Some(code == config.interface) }
+            }).collect()),
         ]);
         if self.limit.is_none() {
-            menu.push(Item::Menu("Taste".into(), Key::CHOICES.iter().map(|choice| Item::check(format!("key:{}", choice.1), choice.2, choice.0 == key)).collect()));
-            menu.push(Item::Menu("Einfügen".into(), PASTES.iter().map(|paste| Item::check(format!("paste:{}", paste.0), paste.1, paste.0 == config.paste)).chain([
+            menu.push(Item::Menu(tr("Taste").into(), Key::CHOICES.iter().map(|choice| Item::check(format!("key:{}", choice.1), choice.2, choice.0 == key)).collect()));
+            menu.push(Item::Menu(tr("Einfügen").into(), PASTES.iter().map(|paste| Item::check(format!("paste:{}", paste.0), paste.1, paste.0 == config.paste)).chain([
                 Item::Separator, Item::check("restore", "Zwischenablage wiederherstellen", config.restore),
             ]).collect()));
         }
         menu.extend([
-            Item::Menu("Stil".into(), Style::ALL.iter().map(|style| Item::check(format!("style:{}", style.1), style.2, style.0 == config.style)).collect()),
+            Item::Menu(tr("Stil").into(), Style::ALL.iter().map(|style| Item::check(format!("style:{}", style.1), style.2, style.0 == config.style)).collect()),
             Item::check("clean", "Füllwörter weglassen (Cohere Transcribe 2)", config.clean),
             Item::check("format", "Listen und Korrekturen erkennen", config.format),
             Item::new("settings", "Einstellungsdatei öffnen"),
@@ -486,7 +496,7 @@ impl App {
             Item::new("quit", "Talky beenden"),
         ]);
         let state = if recording { State::Recording } else if self.busy { State::Busy } else { State::Idle };
-        View { state, tip: if recording { "Talky nimmt auf".into() } else { "Talky".into() }, menu }
+        View { state, tip: if recording { tr("Talky nimmt auf").into() } else { "Talky".into() }, menu }
     }
 }
 

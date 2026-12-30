@@ -1,8 +1,8 @@
-use crate::{app::Event, config, platform};
+use crate::{app::Event, config, platform, words::tr};
 use std::sync::{Arc, mpsc::{Receiver, Sender, TryRecvError}};
 use tray_icon::{Icon, TrayIcon, TrayIconBuilder, menu::{CheckMenuItem, IsMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu}};
 
-/// One line of the tray menu.
+/// One line of the tray menu. The constructors put the label into the chosen language.
 #[derive(Clone, PartialEq, Debug)]
 pub enum Item {
     Action { id: String, label: String, enabled: bool, checked: Option<bool> },
@@ -12,14 +12,14 @@ pub enum Item {
 
 impl Item {
     pub fn new(id: impl Into<String>, label: impl Into<String>) -> Item {
-        Item::Action { id: id.into(), label: label.into(), enabled: true, checked: None }
+        Item::Action { id: id.into(), label: tr(&label.into()).into(), enabled: true, checked: None }
     }
     pub fn check(id: impl Into<String>, label: impl Into<String>, on: bool) -> Item {
-        Item::Action { id: id.into(), label: label.into(), enabled: true, checked: Some(on) }
+        Item::Action { id: id.into(), label: tr(&label.into()).into(), enabled: true, checked: Some(on) }
     }
     /// A line that only informs.
     pub fn note(label: impl Into<String>) -> Item {
-        Item::Action { id: String::new(), label: label.into(), enabled: false, checked: None }
+        Item::Action { id: String::new(), label: tr(&label.into()).into(), enabled: false, checked: None }
     }
     pub fn enabled(self, enabled: bool) -> Item {
         match self {

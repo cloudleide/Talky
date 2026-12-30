@@ -69,16 +69,16 @@ pub fn microphone() -> Option<String> {
 
 fn open(buffer: Arc<Mutex<Vec<f32>>>, lost: Arc<AtomicBool>) -> Result<(cpal::Stream, u32), String> {
     let device = cpal::default_host().default_input_device().ok_or("Kein Mikrofon gefunden")?;
-    let config = device.default_input_config().map_err(|error| format!("Mikrofon nicht verfügbar: {error}"))?;
+    let config = device.default_input_config().map_err(|error| crate::words::fill("Mikrofon nicht verfügbar: {}", &[&error.to_string()]))?;
     let rate = config.sample_rate();
     let stream = match config.sample_format() {
         SampleFormat::F32 => capture::<f32>(&device, config, buffer, lost),
         SampleFormat::I16 => capture::<i16>(&device, config, buffer, lost),
         SampleFormat::U16 => capture::<u16>(&device, config, buffer, lost),
         SampleFormat::I32 => capture::<i32>(&device, config, buffer, lost),
-        format => Err(format!("Mikrofonformat {format} wird nicht unterstützt")),
+        format => Err(crate::words::fill("Mikrofonformat {} wird nicht unterstützt", &[&format.to_string()])),
     }?;
-    stream.play().map_err(|error| format!("Mikrofon nicht verfügbar: {error}"))?;
+    stream.play().map_err(|error| crate::words::fill("Mikrofon nicht verfügbar: {}", &[&error.to_string()]))?;
     Ok((stream, rate))
 }
 
@@ -97,7 +97,7 @@ where f32: FromSample<T> {
             lost.store(true, Ordering::Relaxed);
         }
     };
-    device.build_input_stream(config.into(), data, failed, None).map_err(|error| format!("Mikrofon nicht verfügbar: {error}"))
+    device.build_input_stream(config.into(), data, failed, None).map_err(|error| crate::words::fill("Mikrofon nicht verfügbar: {}", &[&error.to_string()]))
 }
 
 /// Converts between sample rates with a windowed sinc filter, which also

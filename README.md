@@ -21,7 +21,7 @@ Hold **Fn** in a text field on an Apple silicon Mac, speak, then release. Or tap
 - **Stays out of the way.** Talky lives in the menu bar, can start at login, pauses media while you dictate, inserts the last dictation again and tells you about new versions.
 - **Local.** Speech recognition runs on your machine with a model you choose. There is no account and no telemetry.
 
-The Mac app requires macOS 14 or newer. A smaller edition runs on [Windows and Linux](#windows-and-linux). The interface is in German. Speech recognition supports automatic language detection and manual language selection.
+The Mac app requires macOS 14 or newer. A smaller edition runs on [Windows and Linux](#windows-and-linux). The interface is in English and German and follows the language of your system. This page uses the English names. Speech recognition supports automatic language detection and manual language selection.
 
 ## Install
 
@@ -31,39 +31,39 @@ The public build is ad hoc signed. The installer is unsigned and the packages ar
 
 ## First run
 
-1. Open **Talky → Modelle**. Download a model and check the **Aktiv** label. Cohere Transcribe 2 Nano needs about 528 MB. The full model uses about 2.35 GB. Existing compatible T3 models are discovered automatically.
-2. Under **Diktieren**, grant microphone access. Set the Globe key action to **Do Nothing** in macOS Keyboard settings if Fn opens another feature.
-3. For automatic insertion, click **Aktivieren**. macOS controls permission to send keystrokes to other apps. This permission can allow more than paste. Talky uses it to send ⌘V, to keep Escape from the app in front while a recording runs, and to read the text field it pasted into if **Aus Korrekturen lernen** is on. Restart Talky if macOS still reports access as unavailable after approval.
-4. Focus an editable field, hold Fn and speak. For longer dictation, tap Fn twice and press it again when done. If the destination changed or paste is unavailable, the text is on the clipboard. Talky cannot confirm that another app accepted the paste. Use **Verlauf** to recover a saved transcript.
+1. Open **Talky → Models**. Download a model and check the **Active** label. Cohere Transcribe 2 Nano needs about 528 MB. The full model uses about 2.35 GB. Existing compatible T3 models are discovered automatically.
+2. Under **Dictate**, grant microphone access. Set the Globe key action to **Do Nothing** in macOS Keyboard settings if Fn opens another feature.
+3. For automatic insertion, click **Turn On**. macOS controls permission to send keystrokes to other apps. This permission can allow more than paste. Talky uses it to send ⌘V, to keep Escape from the app in front while a recording runs, and to read the text field it pasted into if **Learn from corrections** is on. Restart Talky if macOS still reports access as unavailable after approval.
+4. Focus an editable field, hold Fn and speak. For longer dictation, tap Fn twice and press it again when done. If the destination changed or paste is unavailable, the text is on the clipboard. Talky cannot confirm that another app accepted the paste. Use **History** to recover a saved transcript.
 
 ## Dictionary and learning
 
-Add names and terms under **Wörterbuch**, optionally with the spelling Talky should replace. Talky applies these rules to every dictation, fixes the casing of listed words and corrects near misses that are no ordinary German or English word. Models that support custom vocabulary also receive the list.
+Add names and terms under **Dictionary**, optionally with the spelling Talky should replace. Talky applies these rules to every dictation, fixes the casing of listed words and corrects near misses that are no ordinary German or English word. Models that support custom vocabulary also receive the list.
 
-With **Aus Korrekturen lernen** on, Talky watches the field it pasted into for up to 90 seconds while that app stays in front. Fix the spelling of a name or term there, say "Rike" to "Ryke", and about two seconds after you stop typing Talky learns it. The overlay says **Gelernt: Ryke** with **Rückgängig** to take it back, the menu bar offers the same for ten minutes, and **Wörterbuch** lists the word as learned. From the next dictation on the word is written your way.
+With **Learn from corrections** on, Talky watches the field it pasted into for up to 90 seconds while that app stays in front. Fix the spelling of a name or term there, say "Rike" to "Ryke", and about two seconds after you stop typing Talky learns it. The overlay says **Learned: Ryke** with **Undo** to take it back, the menu bar offers the same for ten minutes, and **Dictionary** lists the word as learned. From the next dictation on the word is written your way.
 
-- Only clear cases are learned without asking: a spelling fix where the old or the new word is no ordinary German or English word. A capitalised near miss between two ordinary words is suggested instead and waits under **Wörterbuch** until you accept or dismiss it. Replacing one ordinary lowercase word with another is rewording and is ignored.
-- Turn off **Eindeutige Korrekturen ohne Nachfrage übernehmen** to get every correction as a suggestion first.
+- Only clear cases are learned without asking: a spelling fix where the old or the new word is no ordinary German or English word. A capitalised near miss between two ordinary words is suggested instead and waits under **Dictionary** until you accept or dismiss it. Replacing one ordinary lowercase word with another is rewording and is ignored.
+- Turn off **Learn clear corrections without asking** to get every correction as a suggestion first.
 - Talky finds the dictation again when you edit the text around it. A word judged while you were still typing is taken back when you finish it.
-- Chromium browsers and Electron apps describe their text fields only on request. Talky asks them once it cannot read a field. Some apps and all terminals still expose nothing. For those, choose **Letztes Diktat korrigieren …** in the menu, or the pencil next to an entry in **Verlauf**: fix the text in Talky's own window, tick the spellings to keep and save.
+- Chromium browsers and Electron apps describe their text fields only on request. Talky asks them once it cannot read a field. Some apps and all terminals still expose nothing. For those, choose **Correct Last Dictation …** in the menu, or the pencil next to an entry in **History**: fix the text in Talky's own window, tick the spellings to keep and save.
 - Password fields are skipped and the text is held in memory only.
 
 ## Snippets, styles and formatting
 
-- **Textbausteine** maps a spoken trigger to saved text, which may span several lines. Say the trigger alone or inside a sentence. Triggers match whole words, ignoring case and punctuation, and the longest trigger wins. They are matched after the dictionary has corrected the dictation, and the inserted text is never scanned again, so one snippet cannot set off another. Snippets are plain text and are never run.
-- **Stil** sets a default style and a different one per app: as spoken, formal, casual or all lowercase. The style follows the app the text is pasted into, identified by its bundle ID. Talky does not look at window contents for this.
-- **Listen und Korrekturen erkennen** is off by default. When on, "erstens …, zweitens …" or "number one …, number two …" becomes a numbered list, "Dienstag, nein, Mittwoch" becomes "Mittwoch", and "streich das" or "scratch that" removes the last sentence. The rules are fixed, local and deliberately cautious, so some corrections stay as spoken. Leave it off for literal dictation.
+- **Snippets** maps a spoken trigger to saved text, which may span several lines. Say the trigger alone or inside a sentence. Triggers match whole words, ignoring case and punctuation, and the longest trigger wins. They are matched after the dictionary has corrected the dictation, and the inserted text is never scanned again, so one snippet cannot set off another. Snippets are plain text and are never run.
+- **Style** sets a default style and a different one per app: as spoken, formal, casual or all lowercase. The style follows the app the text is pasted into, identified by its bundle ID. Talky does not look at window contents for this.
+- **Recognize lists and corrections** is off by default. When on, "erstens …, zweitens …" or "number one …, number two …" becomes a numbered list, "Dienstag, nein, Mittwoch" becomes "Mittwoch", and "streich das" or "scratch that" removes the last sentence. The rules are fixed, local and deliberately cautious, so some corrections stay as spoken. Leave it off for literal dictation.
 
 ## Windows and Linux
 
-A smaller edition runs in the system tray on Windows x64 and Linux x64. It shares the model catalog and the speech runtime with the Mac app and has no settings window: everything is in the tray menu, which is in German, and in one settings file.
+A smaller edition runs in the system tray on Windows x64 and Linux x64. It shares the model catalog and the speech runtime with the Mac app and has no settings window: everything is in the tray menu and in one settings file. The menu is in English or German. It follows the system, and **Interface** in the menu sets it by hand.
 
 Hold **Right Ctrl**, speak, then release. Tap it twice to record hands-free and press it once to finish. A single short tap is discarded and Escape discards a recording. Talky puts the text on the clipboard, sends Ctrl+V to the window in front and then puts back the text that was on the clipboard. The tray icon is blue when idle, red while recording and amber while transcribing.
 
 1. Download `Talky-<version>-windows-x64.zip` or `Talky-<version>-linux-x64.tar.gz` and compare it with SHA256SUMS. Unpack it anywhere and keep the files together, because the app loads its libraries from its own folder. Start `talky.exe` or `./talky`. Nothing is installed and nothing starts at login unless you set that up yourself. On Linux, `talky.desktop` is included for your application menu or autostart folder. It expects `talky` on your PATH, and a symbolic link to the unpacked file is enough.
-2. Open the tray menu and choose a model under **Modell**. It is downloaded, checked against the catalog and selected.
+2. Open the tray menu and choose a model under **Model**. It is downloaded, checked against the catalog and selected.
 3. The menu also sets the language, the key (Right Ctrl, Right Shift, Right Alt, Pause or F9), how text is inserted, the style, and has the last ten dictations to copy again.
-4. To teach Talky a spelling, correct the word where you dictated it, copy the corrected word or the whole corrected text, and choose **Korrektur aus Zwischenablage lernen**. Talky compares the copy with the last dictation, adds the spelling to `terms` and shows what it learned at the top of the menu, with an entry to take it back. Copy a single word to teach any spelling. In a longer copy only words with a capital letter or a digit are learned, because this edition has no spell checker to tell a name from rewording.
+4. To teach Talky a spelling, correct the word where you dictated it, copy the corrected word or the whole corrected text, and choose **Learn correction from clipboard**. Talky compares the copy with the last dictation, adds the spelling to `terms` and shows what it learned at the top of the menu, with an entry to take it back. Copy a single word to teach any spelling. In a longer copy only words with a capital letter or a digit are learned, because this edition has no spell checker to tell a name from rewording.
 
 | | Windows | Linux |
 | --- | --- | --- |
@@ -81,7 +81,7 @@ Known limits:
 
 - **Linux needs an X11 session.** On Wayland an app can neither watch a key in other windows nor send a paste to them, so Talky does not try. It says so in the menu, records from the menu instead and leaves the text on the clipboard. Whether the clipboard reaches Wayland apps depends on the compositor and is untested.
 - The tray icon on Linux uses the StatusNotifierItem protocol. KDE, Xfce, Cinnamon and others show it. GNOME needs the AppIndicator extension. Without a tray, the key still works.
-- Linux terminals paste with Ctrl+Shift+V. Choose that under **Einfügen** while you dictate into one.
+- Linux terminals paste with Ctrl+Shift+V. Choose that under **Paste** while you dictate into one.
 - Windows does not let Talky paste into apps that run as administrator. The text stays on the clipboard.
 - The key you hold is read, not captured, so the app in front sees it too. The offered keys do nothing on their own. On German keyboards Right Alt is Alt Gr. Escape is different: while a recording runs Talky keeps it from the app in front, so discarding a dictation does not also cancel what that app is doing.
 - Only clipboard text is put back. A copied image or file is replaced by the dictation.
@@ -93,11 +93,11 @@ Known limits:
 ## Privacy and storage
 
 - Speech runs locally. Model downloads contact Hugging Face and are checked against the pinned file size and SHA-256 digest in [Models.json](Resources/Models.json). Models have their own licensing terms. Check each repository before use.
-- Audio is kept in memory while you speak and is never written to disk. You can choose the microphone and its sensitivity under **Diktieren**. Talky falls back to the system default while the chosen one is unplugged.
-- A dictation is on the system clipboard until it has been pasted. Talky then restores the previous content unless **Zwischenablage wiederherstellen** is off or pasting was not possible. Talky marks the text as transient, but clipboard managers and Universal Clipboard may still retain or sync it. Avoid dictating secrets.
-- Once a day Talky asks the GitHub API for the newest release. It sends no data about you and never installs anything itself. Turn this off under **Allgemein**.
+- Audio is kept in memory while you speak and is never written to disk. You can choose the microphone and its sensitivity under **Dictate**. Talky falls back to the system default while the chosen one is unplugged.
+- A dictation is on the system clipboard until it has been pasted. Talky then restores the previous content unless **Restore the clipboard** is off or pasting was not possible. Talky marks the text as transient, but clipboard managers and Universal Clipboard may still retain or sync it. Avoid dictating secrets.
+- Once a day Talky asks the GitHub API for the newest release. It sends no data about you and never installs anything itself. Turn this off under **General**.
 - The dictionary, snippets, styles and usage counts (words, dictations, speaking time) are stored in local user preferences.
-- The last 30 transcripts are stored by default in local user preferences. Disable history and clear existing entries separately in **Verlauf**.
+- The last 30 transcripts are stored by default in local user preferences. Disable history and clear existing entries separately in **History**.
 - Downloads live in `~/Library/Application Support/Talky/Models`. Talky also checks `~/.t3/userdata/speech/models` for compatible verified files. No T3 installation is required. Unloading frees the model session without deleting its file.
 
 ## Build from source

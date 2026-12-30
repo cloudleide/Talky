@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.14.0](docs/releases/1.14.0.md)
+
+The interface is now in English as well as German and follows the language of the system.
+
 ## [1.13.0](docs/releases/1.13.0.md)
 
 Talky learns a corrected name right away, also in browsers and Electron apps, and from a correction window or a copied correction where it cannot read the text. Escape no longer reaches the app in front while recording. Talky is now licensed under Apache 2.0.

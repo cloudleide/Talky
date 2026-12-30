@@ -11,6 +11,8 @@ pub struct Config {
     pub model: String,
     /// Language code such as "de", or empty to detect it.
     pub language: String,
+    /// Language of the menu: de, en, or empty to follow the system.
+    pub interface: String,
     /// The key to hold: rctrl, rshift, ralt, pause or f9.
     pub key: String,
     /// How the text is inserted: ctrl+v, ctrl+shift+v or none.
@@ -29,7 +31,7 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
-            model: String::new(), language: String::new(), key: "rctrl".into(), paste: "ctrl+v".into(),
+            model: String::new(), language: String::new(), interface: String::new(), key: "rctrl".into(), paste: "ctrl+v".into(),
             clean: true, restore: true, remember: true, format: false, style: Style::Plain, timeout: 300,
             terms: Vec::new(), snippets: Vec::new(),
         }
