@@ -30,7 +30,7 @@ jobs:
       - name: Name the packages after their inputs
         id: key
         run: |
-          echo "built=mac-built-${{ steps.inputs.outputs.image }}-${{ hashFiles('Sources/**', 'Resources/**', 'include/**', 'build.sh', 'Makefile', 'tools/**') }}" >> "$GITHUB_OUTPUT"
+          echo "built=mac-built-${{ steps.inputs.outputs.image }}-${{ hashFiles('Sources/**', 'Resources/**', 'include/**', 'build.sh', 'Makefile', 'tools/**', 'LICENSE', 'NOTICE') }}" >> "$GITHUB_OUTPUT"
           echo "modules=mac-modules-${{ steps.inputs.outputs.image }}-${{ hashFiles('tools/icon.swift') }}" >> "$GITHUB_OUTPUT"
       - name: Look for the packages of the merged pull request
         id: merged
@@ -142,7 +142,7 @@ jobs:
       - name: Name the package after its inputs
         id: key
         run: |
-          echo "built=cross-built-${{ matrix.os }}-${{ steps.inputs.outputs.rust }}-${{ hashFiles('cross/**', 'Resources/**', 'include/**', '!cross/target/**', '!cross/ci.sh', '!cross/linux-setup.sh') }}" >> "$GITHUB_OUTPUT"
+          echo "built=cross-built-${{ matrix.os }}-${{ steps.inputs.outputs.rust }}-${{ hashFiles('cross/**', 'Resources/**', 'include/**', 'LICENSE', 'NOTICE', '!cross/target/**', '!cross/ci.sh', '!cross/linux-setup.sh') }}" >> "$GITHUB_OUTPUT"
           echo "cargo=cargo-${{ matrix.os }}-${{ steps.inputs.outputs.rust }}-${{ hashFiles('cross/Cargo.lock', 'cross/Cargo.toml', 'cross/build.rs', 'Resources/Info.plist') }}" >> "$GITHUB_OUTPUT"
       - name: Look for the package of the merged pull request
         id: merged

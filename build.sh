@@ -18,6 +18,9 @@ tar -xzf "$archive" -C .build.noindex/vendor
 grep -q bbf5386cbd965136 "$lib/contract.json"
 cp "$lib"/*.dylib "$dest/Frameworks/"
 cp -R "$lib/licenses" "$dest/Resources/"
+# Talky's own terms sit beside those of the runtime.
+cp LICENSE "$dest/Resources/licenses/LICENSE.talky"
+cp NOTICE "$dest/Resources/licenses/NOTICE.talky"
 cp Resources/Models.json "$dest/Resources/"
 cp Resources/Info.plist "$dest/"
 # System modules take longer to compile than Talky, and the icon follows from its script. CI caches both.

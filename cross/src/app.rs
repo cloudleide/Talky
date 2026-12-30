@@ -11,6 +11,8 @@ pub enum Event {
     Loaded(bool),
     Fetched(Model, Result<(), String>),
     Note(String),
+    /// The text on the clipboard, read to learn from a correction.
+    Copied(Option<String>),
 }
 
 /// Work for the one thread that owns the native session.
@@ -23,6 +25,7 @@ enum Job {
 /// Work for the one thread that owns the clipboard.
 enum Output {
     Copy(String),
+    Read,
     Paste { text: String, target: u64, key: Key, shift: bool, restore: bool },
 }
 
@@ -41,6 +44,8 @@ struct App {
     installed: Vec<String>,
     history: Vec<String>,
     last: Option<String>,
+    /// The spellings learned last, as the old one, the new one and whether the word was new.
+    learned: Vec<(String, String, bool)>,
     message: String,
     limit: Option<&'static str>,
 
@@ -86,6 +91,7 @@ fn deliver(outputs: Receiver<Output>, events: Sender<Event>) {
         };
         match output {
             Output::Copy(text) => drop(board.set_text(text)),
+            Output::Read => drop(events.send(Event::Copied(board.get_text().ok()))),
             Output::Paste { text, target, key, shift, restore } => {
                 let before = if restore { board.get_text().ok() } else { None };
                 if board.set_text(text.as_str()).is_err() {
@@ -126,7 +132,7 @@ impl App {
         };
         let history = fs::read_to_string(config::data().join("history.json")).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default();
         let mut app = App {
-            config, broken, saved: None, catalog: catalog::catalog(), installed: Vec::new(), history, last: None, message: String::new(),
+            config, broken, saved: None, catalog: catalog::catalog(), installed: Vec::new(), history, last: None, learned: Vec::new(), message: String::new(),
             limit: platform::limit(), trigger: Trigger::default(), was: (false, false), recorder: None, busy: false, loaded: false,
             ended: Instant::now(), checked: Instant::now(), target: 0, download: None, events, jobs, output,
         };
@@ -290,6 +296,33 @@ impl App {
         }
     }
 
+    /// Learns from a corrected copy of the last dictation. Talky cannot read
+    /// the text fields of other apps here, so the user copies the correction.
+    fn learn(&mut self, copy: Option<String>) {
+        let Some(dictation) = self.last.clone().or_else(|| self.history.first().cloned()) else { return self.message = "Verlauf leer".into() };
+        let lessons = lexicon::lessons(&dictation, &copy.unwrap_or_default());
+        if lessons.is_empty() || self.broken.is_some() {
+            return self.message = "Keine Korrektur erkannt. Das korrigierte Wort kopieren und noch einmal wählen.".into();
+        }
+        let mut learned = Vec::new();
+        self.change(|config| learned = lessons.into_iter().map(|(heard, word)| {
+            let new = lexicon::add(&mut config.terms, &word, &heard);
+            (heard, word, new)
+        }).collect());
+        self.message = format!("Gelernt: {}", learned.iter().map(|(heard, word, _)| format!("{word} statt {heard}")).collect::<Vec<_>>().join(", "));
+        self.learned = learned;
+    }
+
+    /// Takes back what was learned last.
+    fn forget(&mut self) {
+        let learned = std::mem::take(&mut self.learned);
+        self.change(|config| for (heard, word, new) in &learned {
+            config.terms.iter_mut().filter(|term| term.word == *word).for_each(|term| term.heard.retain(|known| known != heard));
+            config.terms.retain(|term| !(*new && term.word == *word && term.heard.is_empty()));
+        });
+        self.message = "Vergessen".into();
+    }
+
     // MARK: Models
 
     fn fetch(&mut self, model: Model) {
@@ -314,6 +347,7 @@ impl App {
             Event::Heard(result) => return { self.heard(result); true },
             Event::Loaded(loaded) => return { self.loaded = loaded; true },
             Event::Note(note) => return { self.message = note; true },
+            Event::Copied(copy) => return { self.learn(copy); true },
             Event::Fetched(model, result) => {
                 self.download = None;
                 self.refresh();
@@ -339,6 +373,8 @@ impl App {
                 self.trigger.locked = self.recorder.is_some();
             }
             "copy" => self.copy(self.last.clone().or_else(|| self.history.first().cloned())),
+            "learn" => drop(self.output.send(Output::Read)),
+            "forget" => self.forget(),
             "entry" => self.copy(value.parse().ok().and_then(|index: usize| self.history.get(index).cloned())),
             "clear" => {
                 (self.history, self.last) = (Vec::new(), None);
@@ -418,6 +454,10 @@ impl App {
             Item::Separator,
             Item::new("toggle", if recording { "Aufnahme beenden" } else { "Aufnahme starten" }).enabled(!self.busy),
             Item::new("copy", "Letztes Diktat kopieren").enabled(self.last.is_some() || !self.history.is_empty()),
+            Item::new("learn", "Korrektur aus Zwischenablage lernen").enabled(self.last.is_some() || !self.history.is_empty()),
+        ]);
+        menu.extend(self.learned.first().map(|(_, word, _)| Item::new("forget", format!("„{word}“ wieder vergessen"))));
+        menu.extend([
             Item::Menu("Verlauf".into(), entries.chain([
                 Item::Separator, Item::check("remember", "Verlauf speichern", config.remember), Item::new("clear", "Verlauf löschen"),
             ]).collect()),
@@ -500,7 +540,7 @@ mod tests {
         let (events, jobs, output) = (mpsc::channel().0, mpsc::channel().0, mpsc::channel().0);
         App {
             config: Config::default(), broken: None, saved: None, catalog: catalog::catalog(), installed: Vec::new(), history: Vec::new(), last: None,
-            message: String::new(), limit: None, trigger: Trigger::default(), was: (false, false), recorder: None, busy: false, loaded: false,
+            learned: Vec::new(), message: String::new(), limit: None, trigger: Trigger::default(), was: (false, false), recorder: None, busy: false, loaded: false,
             ended: Instant::now(), checked: Instant::now(), target: 0, download: None, events, jobs, output,
         }
     }
@@ -563,5 +603,25 @@ mod tests {
         assert!(test.last.as_deref() == Some("eins") && test.history.is_empty());
         let view = test.view();
         assert!(view.menu.contains(&Item::new("copy", "Letztes Diktat kopieren")));
+        assert!(view.menu.contains(&Item::new("learn", "Korrektur aus Zwischenablage lernen")));
+    }
+
+    #[test]
+    fn learns_from_a_copied_correction() {
+        let mut test = app();
+        test.learn(Some("Ryke".into()));
+        assert_eq!(test.message, "Verlauf leer");
+        test.last = Some("Hallo Rike, hier ist Talkie.".into());
+        test.config.terms = vec![lexicon::Term { word: "Talky".into(), heard: Vec::new() }];
+        test.learn(Some("Hallo Rike, hier ist Talkie.".into()));
+        assert!(test.learned.is_empty() && test.message.starts_with("Keine Korrektur"));
+        // Nothing is written in the tests: a broken settings file blocks saving, so teach the dictionary directly.
+        for (heard, word) in lexicon::lessons(test.last.as_deref().unwrap(), "Hallo Ryke, hier ist Talky.") {
+            let new = lexicon::add(&mut test.config.terms, &word, &heard);
+            test.learned.push((heard, word, new));
+        }
+        assert_eq!(test.learned, [("Rike".to_string(), "Ryke".to_string(), true), ("Talkie".to_string(), "Talky".to_string(), false)]);
+        assert_eq!(test.polish("hallo rike, hier ist talkie"), "hallo Ryke, hier ist Talky");
+        assert!(labels(&test.view().menu).contains(&"„Ryke“ wieder vergessen".to_string()));
     }
 }

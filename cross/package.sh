@@ -22,6 +22,8 @@ if [[ "${TALKY_PREBUILT:-}" != true ]]; then
     stage="target/package/$name"
     mkdir -p "$stage"
     cp -R "$out/licenses" "$stage/"
+    cp ../LICENSE "$stage/licenses/LICENSE.talky"
+    cp ../NOTICE "$stage/licenses/NOTICE.talky"
     rm -f "$archive"
     if [[ "$(uname -s)" == Linux ]]; then
         cp "$out/talky" "$out"/*.so talky.desktop "$stage/"
@@ -42,6 +44,7 @@ else
     7z x -bso0 -otarget/unpacked "$archive"
 fi
 test -s "$app/licenses/crates/crates.txt"
+test -s "$app/licenses/LICENSE.talky"
 test -z "$(find "$app" -name '*.gguf*')"
 # The test program uses the packaged libraries as well.
 PATH="$app:$PATH" LD_LIBRARY_PATH="$app" "$tests"

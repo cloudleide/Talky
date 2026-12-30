@@ -1,0 +1,40 @@
+name: Bug report
+description: Something in Talky does not work as described
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Please leave out private speech, transcripts, device identifiers and credentials.
+  - type: input
+    id: version
+    attributes:
+      label: Talky version
+      description: Shown under Allgemein on the Mac and at the bottom of the tray menu on Windows and Linux.
+      placeholder: 1.13.0
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: System
+      options:
+        - macOS
+        - Windows
+        - Linux (X11)
+        - Linux (Wayland)
+    validations:
+      required: true
+  - type: input
+    id: details
+    attributes:
+      label: System version, model and installation
+      description: For example "macOS 15.2, Cohere Transcribe 2 Nano, installed from the DMG".
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What happened
+      description: Steps to reproduce, what you expected and what you got. For paste or learning problems, name the app you dictated into and whether the text reached the clipboard.
+    validations:
+      required: true
