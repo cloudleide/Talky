@@ -244,9 +244,15 @@ mod imp {
         let made = other.create_window(COPY_DEPTH_FROM_PARENT, window, root, 0, 0, 10, 10, 0, WindowClass::INPUT_OUTPUT, 0, &look).map(drop)
             .and_then(|()| other.map_window(window).map(drop)).and_then(|()| other.flush());
         made.map_err(|error| failed(&error))?;
-        thread::sleep(Duration::from_millis(300));
-        let focused = other.set_input_focus(InputFocus::POINTER_ROOT, window, CURRENT_TIME).map(drop).and_then(|()| other.flush());
-        focused.map_err(|error| failed(&error))?;
+        // The window takes a moment to appear, and it cannot have the keyboard before that.
+        let focused = (0..30).any(|_| {
+            thread::sleep(Duration::from_millis(100));
+            let _ = other.set_input_focus(InputFocus::POINTER_ROOT, window, CURRENT_TIME).map(drop).and_then(|()| other.flush());
+            other.get_input_focus().ok().and_then(|request| request.reply().ok()).is_some_and(|reply| reply.focus == window)
+        });
+        if !focused {
+            return Err(failed(&"the probe window did not get the keyboard"));
+        }
         // Presses Escape and counts how often the focused window hears of it, and whether Talky read it.
         let press = || {
             send(Key::Escape, true);
@@ -260,7 +266,8 @@ mod imp {
             }
             (read, heard)
         };
-        let free = press();
+        // Without the grab the window must hear the key, or the probe proves nothing. A busy server may need a moment.
+        let free = (0..5).map(|_| press()).find(|result| result.1 > 0).unwrap_or((false, 0));
         withhold(true);
         let withheld = press();
         withhold(false);
