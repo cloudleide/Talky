@@ -28,6 +28,18 @@ func checkKeys() {
     precondition(test.tap == nil && test.locked && !test.held)
     test.press(false)
     precondition(test.locked && test.recording)
+
+    // Escape is withheld from the app in front while recording, with its repeats and its release.
+    let (escape, pressed) = (EscapeGuard(), CGEvent(keyboardEventSource: nil, virtualKey: 53, keyDown: true)!)
+    let (released, other) = (CGEvent(keyboardEventSource: nil, virtualKey: 53, keyDown: false)!, CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: true)!)
+    var count = 0
+    escape.pressed = { count += 1 }
+    precondition(!escape.withholds(.keyDown, pressed) && !escape.withholds(.keyUp, released) && count == 0)
+    escape.set(true)
+    precondition(!escape.withholds(.keyDown, other) && escape.withholds(.keyDown, pressed) && count == 1)
+    escape.set(false)
+    precondition(escape.withholds(.keyDown, pressed) && escape.withholds(.keyUp, released) && count == 1)
+    precondition(!escape.withholds(.keyDown, pressed) && !escape.withholds(.keyUp, released))
 }
 
 /// Checks dictionary correction and learning. Avoids the system spell checker.
@@ -43,6 +55,23 @@ func checkLexicon() {
     precondition(edited.kept == 5)
     precondition(Lexicon.changes(from: old, to: old + ["weiter", "getippt"]).pairs.isEmpty)
     precondition(Lexicon.changes(from: old, to: []).kept == 0)
+
+    // The dictation is found although the app restyled a quote and joined its first word to the text before.
+    let field = Lexicon.words("Vorher schon da.Ich sage “Hallo” zu Rike und Talkie jeden Tag. Danach")
+    let said = Lexicon.words("Ich sage \"Hallo\" zu Rike und Talkie jeden Tag.")
+    let range = Lexicon.locate(said, in: field)
+    precondition(range == 2..<11 && Lexicon.locate(said, in: Lexicon.words("Etwas ganz anderes steht hier in diesem Feld, wirklich.")) == nil)
+    precondition(Lexicon.locate(["Rike"], in: ["Hallo", "Rike"]) == 1..<2 && Lexicon.locate(["Rike"], in: []) == nil)
+    func fixes(_ now: String) -> [String] {
+        let region = Lexicon.region(range!, from: field, to: Lexicon.words(now))
+        return Lexicon.changes(from: region.old, to: region.new).pairs.map { $0.heard + "→" + $0.word }
+    }
+    // A correction counts wherever else the field changed: before the dictation, after it, or not at all.
+    precondition(fixes("Vorher schon da.Ich sage “Hallo” zu Ryke und Talkie jeden Tag. Danach") == ["Rike→Ryke"])
+    precondition(fixes("Neu Vorher schon da.Ich sage “Hallo” zu Ryke und Talky jeden Tag. Danach kommt mehr") == ["Rike→Ryke", "Talkie→Talky"])
+    precondition(fixes("Ganz neu davor. Vorher schon da.Ich sage “Hallo” zu Rike und Talkie jeden Tag. Danach") == [])
+    precondition(fixes("Vorher schon da.Ich sage “Hallo” zu Rike und Talkie jeden Tag. Danach Reike getippt") == [])
+    precondition(fixes("") == [])
 
     let added = [Term]().adding(" Talky ", heard: "Talkie", learned: true).adding("Talky", heard: "talkie").adding("Talkie", heard: "Talky")
     precondition(added.count == 2 && added[1].heard == ["Talkie"] && added[0].heard.isEmpty)
@@ -121,6 +150,18 @@ if arguments.contains("--smoke-test") {
 } else if arguments.contains("--check-access") {
     // Run through `open` so macOS attributes the check to Talky itself.
     print("paste \(CGPreflightPostEventAccess()), read \(AXIsProcessTrusted()), audible \(Media.audible())")
+    // An Escape pressed during a recording must stop at Talky. Send one and count it.
+    let escape = EscapeGuard()
+    var withheld = 0
+    escape.pressed = { withheld += 1 }
+    escape.set(true)
+    let guarding = escape.active
+    if guarding {
+        for down in [true, false] { CGEvent(keyboardEventSource: CGEventSource(stateID: .hidSystemState), virtualKey: 53, keyDown: down)?.post(tap: .cghidEventTap) }
+        RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.3))
+    }
+    escape.set(false)
+    print("escape guard \(guarding), withheld \(withheld)")
     // Two seconds from the chosen microphone, to prove that capture works.
     let recorder = try Recorder(device: pref("input", ""), gain: pref("gain", 0.0))
     RunLoop.main.run(until: Date(timeIntervalSinceNow: 2))

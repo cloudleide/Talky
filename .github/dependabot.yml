@@ -4,3 +4,10 @@ updates:
     directory: /
     schedule:
       interval: monthly
+  - package-ecosystem: cargo
+    directory: /cross
+    schedule:
+      interval: monthly
+    groups:
+      crates:
+        patterns: ["*"]

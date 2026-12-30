@@ -5,9 +5,10 @@
 <key>CFBundleIdentifier</key><string>local.talky.dictation</string>
 <key>CFBundleExecutable</key><string>Talky</string>
 <key>CFBundlePackageType</key><string>APPL</string>
-<key>CFBundleVersion</key><string>18</string>
-<key>CFBundleShortVersionString</key><string>1.12.0</string>
+<key>CFBundleVersion</key><string>19</string>
+<key>CFBundleShortVersionString</key><string>1.13.0</string>
 <key>LSMinimumSystemVersion</key><string>14.0</string>
+<key>NSHumanReadableCopyright</key><string>© 2026 Felix Wodlei. Apache License 2.0.</string>
 <key>LSUIElement</key><true/>
 <key>NSMicrophoneUsageDescription</key><string>Talky nimmt dein Diktat auf und verarbeitet es lokal.</string>
 </dict></plist>

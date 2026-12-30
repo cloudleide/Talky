@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.13.0](docs/releases/1.13.0.md)
+
+Talky learns a corrected name right away, also in browsers and Electron apps, and from a correction window or a copied correction where it cannot read the text. Escape no longer reaches the app in front while recording. Talky is now licensed under Apache 2.0.
+
 ## [1.12.0](docs/releases/1.12.0.md)
 
 Removed editing selected text by voice, together with the Gemma 4 E2B model and the bundled llama.cpp helper. Pausing media no longer opens Music or starts playback that was already paused.

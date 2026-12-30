@@ -1,0 +1,14 @@
+Talky
+Copyright 2026 Felix Wodlei
+
+This product is licensed under the Apache License, Version 2.0. See LICENSE.
+
+The packages include third-party software under its own terms:
+
+- transcribe.cpp, with ggml, miniz and Silero VAD, under the MIT License.
+  The header in include/ comes from transcribe.cpp. See include/LICENSE.
+- The Rust crates built into the Windows and Linux edition, each under the
+  license listed in licenses/crates/crates.txt of those packages.
+
+Speech models are not part of Talky. They are downloaded on request and
+have their own terms.

@@ -41,7 +41,7 @@ extension Talky {
     /// Shows the overlay at the bottom of the screen under the pointer.
     func show(_ title: String) {
         dismissal?.cancel()
-        message = title
+        (message, undoable) = (title, false)
         guard overlay else { hide(); return }
         if panel == nil {
             let panel = NSPanel(contentRect: NSRect(origin: .zero, size: HUD.size), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -58,6 +58,7 @@ extension Talky {
             panel.contentView = view
             self.panel = panel
         }
+        panel?.ignoresMouseEvents = true
         guard let panel, !panel.isVisible else { return }
         let screen = NSScreen.screens.first { $0.frame.contains(NSEvent.mouseLocation) } ?? NSScreen.main
         if let frame = screen?.visibleFrame {
@@ -71,12 +72,15 @@ extension Talky {
         panel?.orderOut(nil)
     }
 
-    func flash(_ text: String) {
+    /// Shows a short notice. With `undo` it stays longer and can be clicked to take the learned word back.
+    func flash(_ text: String, undo: Bool = false) {
         guard !recording, !busy else { return }
         show(text)
+        undoable = undo
+        panel?.ignoresMouseEvents = !undo
         let work = DispatchWorkItem { self.hide() }
         dismissal = work
-        DispatchQueue.main.asyncAfter(deadline: .now() + (text == HUD.copied ? 0.8 : 2), execute: work)
+        DispatchQueue.main.asyncAfter(deadline: .now() + (text == HUD.copied ? 0.8 : undo ? 6 : 2), execute: work)
     }
 
     func requestMicrophone() {
@@ -129,7 +133,10 @@ struct HUD: View {
             } else if compact {
                 Label("⌘V", systemImage: "checkmark").font(.system(size: 11, weight: .semibold))
             } else {
-                Text(app.message).font(.system(size: 11, weight: .medium)).lineLimit(1).padding(.horizontal, 12)
+                Text(app.message).font(.system(size: 11, weight: .medium)).lineLimit(1).padding(.leading, 12).padding(.trailing, app.undoable ? 3 : 12)
+                if app.undoable {
+                    Button("Rückgängig") { app.undoLearning() }.buttonStyle(.plain).font(.system(size: 11, weight: .semibold)).underline().padding(.trailing, 12)
+                }
             }
         }
         .foregroundStyle(.white)
@@ -505,11 +512,12 @@ struct Words: View {
     var body: some View {
         Form {
             Section {
-                Toggle("Wörter aus Korrekturen vorschlagen", isOn: $app.learn)
+                Toggle("Aus Korrekturen lernen", isOn: $app.learn)
+                if app.learn { Toggle("Eindeutige Korrekturen ohne Nachfrage übernehmen", isOn: $app.auto) }
             } footer: {
                 Text(app.canPaste
-                    ? "Korrigierst du ein Wort direkt nach dem Diktat, schlägt Talky die Schreibweise hier vor. Dafür liest Talky kurz das Textfeld, in das es eingefügt hat. Nichts verlässt deinen Mac."
-                    : "Vorschläge brauchen das automatische Einfügen. Wörter kannst du trotzdem selbst eintragen.")
+                    ? "Korrigierst du einen Namen oder Begriff direkt nach dem Diktat, merkt sich Talky die Schreibweise. Dafür liest Talky kurz das Textfeld, in das es eingefügt hat. Nichts verlässt deinen Mac. Wo das nicht geht, hilft „Letztes Diktat korrigieren“ im Menü."
+                    : "Das Lernen im Textfeld braucht das automatische Einfügen. Wörter kannst du selbst eintragen oder über „Letztes Diktat korrigieren“ im Menü beibringen.")
             }
             Section("Neues Wort") {
                 HStack {
@@ -634,6 +642,7 @@ struct History: View {
                 }
             }
         }
+        .sheet(item: $app.correcting) { Correction(app: app, entry: $0) }
     }
 
     func row(_ item: Entry) -> some View {
@@ -648,11 +657,13 @@ struct History: View {
                 }
                 Spacer()
                 IconButton("Kopieren", app.copied == item.id ? "checkmark" : "doc.on.doc") { copy(item) }
+                IconButton("Korrigieren", "pencil") { app.correcting = item }
                 IconButton("Löschen", "trash") { delete(item) }
             }.font(.subheadline)
         }
         .contextMenu {
             Button("Kopieren") { copy(item) }
+            Button("Korrigieren …") { app.correcting = item }
             Button("Löschen", role: .destructive) { delete(item) }
         }
     }
@@ -681,5 +692,56 @@ struct History: View {
         alert.addButton(withTitle: "Löschen").hasDestructiveAction = true
         alert.addButton(withTitle: "Abbrechen")
         alert.beginSheetModal(for: window) { if $0 == .alertFirstButtonReturn { app.history = [] } }
+    }
+}
+
+/// Corrects a past dictation and teaches Talky the changed words. This also
+/// works for apps whose text fields Talky cannot read.
+struct Correction: View {
+    @ObservedObject var app: Talky
+    let entry: Entry
+    @State private var text: String
+    /// Changes the user ticked or unticked, by their key. The others follow Talky's own judgement.
+    @State private var chosen: [String: Bool] = [:]
+    @Environment(\.dismiss) private var dismiss
+
+    init(app: Talky, entry: Entry) {
+        (self.app, self.entry) = (app, entry)
+        _text = State(initialValue: entry.text)
+    }
+
+    var changes: [Term] {
+        Lexicon.changes(from: Lexicon.words(entry.text), to: Lexicon.words(text)).pairs.map { Term(word: $0.word, heard: [$0.heard]) }
+    }
+
+    func learns(_ term: Term) -> Bool { chosen[term.key] ?? (Lexicon.confidence(term.heard[0], term.word) > 0) }
+
+    var body: some View {
+        let changes = changes
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Diktat korrigieren").font(.headline)
+            Text("Ändere, was Talky falsch geschrieben hat. Die angehakten Schreibweisen gelten ab dem nächsten Diktat.").foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true).padding(.bottom, 4)
+            TextEditor(text: $text).font(.body).scrollContentBackground(.hidden).padding(.horizontal, 2).padding(.vertical, 6).frame(height: 140)
+                .background(.background, in: RoundedRectangle(cornerRadius: 6))
+                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.primary.opacity(0.15), lineWidth: 0.5))
+            ForEach(changes, id: \.key) { term in
+                Toggle(isOn: Binding(get: { learns(term) }, set: { chosen[term.key] = $0 })) {
+                    Text(term.word) + Text(" statt " + term.heard[0]).foregroundStyle(.secondary)
+                }
+            }
+            HStack {
+                Spacer()
+                Button("Abbrechen") { dismiss() }.keyboardShortcut(.cancelAction)
+                // No default shortcut: Return starts a new line in the text.
+                Button(changes.contains(where: learns) ? "Sichern und lernen" : "Sichern", action: save).buttonStyle(.borderedProminent)
+                    .disabled(text == entry.text || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            }.padding(.top, 10)
+        }
+        .padding(20).frame(width: 460)
+    }
+
+    func save() {
+        app.correct(entry, to: text, learning: changes.filter(learns).map { ($0.heard[0], $0.word) })
+        dismiss()
     }
 }

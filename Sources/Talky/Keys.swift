@@ -39,6 +39,59 @@ enum Keys {
     }
 }
 
+/// Keeps Escape from the app in front while a recording runs. Otherwise discarding
+/// a dictation would also cancel whatever that app is doing, such as a running agent.
+final class EscapeGuard {
+    private var port: CFMachPort?
+    /// A recording is running.
+    private var wanted = false
+    /// An Escape press was withheld. Its repeats and its release are withheld too.
+    private var down = false
+    var pressed: () -> Void = {}
+    /// True while Escape presses arrive here, so that polling must not report them again.
+    var active: Bool { wanted && port.map { CGEvent.tapIsEnabled(tap: $0) } == true }
+
+    /// Withholding keys needs the permission that pasting has. Without it Escape still reaches the app.
+    func set(_ on: Bool) {
+        wanted = on
+        if on, port == nil, AXIsProcessTrusted() { install() }
+        if let port, on || !down { CGEvent.tapEnable(tap: port, enable: on) }
+    }
+
+    private func install() {
+        let keys = CGEventMask(1 << CGEventType.keyDown.rawValue | 1 << CGEventType.keyUp.rawValue)
+        let callback: CGEventTapCallBack = { _, type, event, owner in
+            guard let owner else { return Unmanaged.passUnretained(event) }
+            return Unmanaged<EscapeGuard>.fromOpaque(owner).takeUnretainedValue().withholds(type, event) ? nil : Unmanaged.passUnretained(event)
+        }
+        port = CGEvent.tapCreate(tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap, eventsOfInterest: keys, callback: callback, userInfo: Unmanaged.passUnretained(self).toOpaque())
+        if let port { CFRunLoopAddSource(CFRunLoopGetMain(), CFMachPortCreateRunLoopSource(nil, port, 0), .commonModes) }
+    }
+
+    /// True when a key event must not reach the app in front.
+    func withholds(_ type: CGEventType, _ event: CGEvent) -> Bool {
+        // macOS switches a slow tap off. The release may have been missed by then.
+        if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+            down = false
+            if wanted, let port { CGEvent.tapEnable(tap: port, enable: true) }
+            return false
+        }
+        guard event.getIntegerValueField(.keyboardEventKeycode) == kVK_Escape else { return false }
+        if type == .keyDown {
+            guard wanted || down else { return false }
+            if !down {
+                down = true
+                pressed()
+            }
+            return true
+        }
+        guard down else { return false }
+        down = false
+        if !wanted, let port { CGEvent.tapEnable(tap: port, enable: false) }
+        return true
+    }
+}
+
 extension Talky {
     /// Hold Fn to dictate and release to finish. Tap Fn twice to keep
     /// recording hands-free until the next press. A single tap is discarded.

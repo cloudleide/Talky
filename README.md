@@ -1,12 +1,27 @@
-# Talky
+<p align="center"><img src="docs/icon.png" width="128" height="128" alt="Talky icon"></p>
 
-[![Build](https://github.com/ryke-ai/talky/actions/workflows/ci.yml/badge.svg)](https://github.com/ryke-ai/talky/actions/workflows/ci.yml) · [Download](https://github.com/ryke-ai/talky/releases/latest) · [Feature backlog](https://github.com/ryke-ai/talky/issues?q=is%3Aissue%20is%3Aopen%20label%3Aenhancement)
+<h1 align="center">Talky</h1>
 
-Local dictation for Apple silicon Macs. Hold **Fn** in a text field, speak, then release. Or tap Fn twice to record hands-free and press it once to finish. Escape discards a recording. Talky closes the small level meter immediately and transcribes on the Mac. It pastes the result with ⌘V into the app in front and then puts back what was on the clipboard.
+<p align="center">Local push-to-talk dictation for macOS, Windows and Linux.<br>Hold a key, speak, release. Nothing you say leaves your computer.</p>
 
-A personal dictionary fixes names and technical terms, and Talky suggests new ones from your corrections. Spoken snippets expand into saved text, each app can have its own writing style, and numbered lists and spoken corrections can be formatted for you. Talky can also start at login, pause media while you dictate, insert the last dictation again and tell you about new versions.
+<p align="center">
+<a href="https://github.com/cloudleide/Talky/actions/workflows/ci.yml"><img src="https://github.com/cloudleide/Talky/actions/workflows/ci.yml/badge.svg" alt="Build"></a>
+<a href="https://github.com/cloudleide/Talky/releases/latest"><img src="https://img.shields.io/github/v/release/cloudleide/Talky" alt="Latest release"></a>
+<a href="LICENSE"><img src="https://img.shields.io/github/license/cloudleide/Talky" alt="License"></a>
+</p>
 
-Requires macOS 14 or newer. The interface is in German. Speech recognition supports automatic language detection and manual language selection.
+<p align="center"><a href="https://github.com/cloudleide/Talky/releases/latest"><b>Download</b></a> · <a href="#install">Install</a> · <a href="#windows-and-linux">Windows and Linux</a> · <a href="#privacy-and-storage">Privacy</a> · <a href="CONTRIBUTING.md">Contributing</a></p>
+
+## What it does
+
+Hold **Fn** in a text field on an Apple silicon Mac, speak, then release. Or tap Fn twice to record hands-free and press it once to finish. Escape discards a recording, and Talky keeps that key press from the app in front, so it does not also stop what that app is doing. Talky closes the small level meter immediately and transcribes on the Mac. It pastes the result with ⌘V into the app in front and then puts back what was on the clipboard.
+
+- **Learns your words.** A personal dictionary fixes names and technical terms. Correct a name once after dictating and Talky spells it that way from then on.
+- **Snippets and styles.** Spoken snippets expand into saved text, each app can have its own writing style, and numbered lists and spoken corrections can be formatted for you.
+- **Stays out of the way.** Talky lives in the menu bar, can start at login, pauses media while you dictate, inserts the last dictation again and tells you about new versions.
+- **Local.** Speech recognition runs on your machine with a model you choose. There is no account and no telemetry.
+
+The Mac app requires macOS 14 or newer. A smaller edition runs on [Windows and Linux](#windows-and-linux). The interface is in German. Speech recognition supports automatic language detection and manual language selection.
 
 ## Install
 
@@ -18,14 +33,20 @@ The public build is ad hoc signed. The installer is unsigned and the packages ar
 
 1. Open **Talky → Modelle**. Download a model and check the **Aktiv** label. Cohere Transcribe 2 Nano needs about 528 MB. The full model uses about 2.35 GB. Existing compatible T3 models are discovered automatically.
 2. Under **Diktieren**, grant microphone access. Set the Globe key action to **Do Nothing** in macOS Keyboard settings if Fn opens another feature.
-3. For automatic insertion, click **Aktivieren**. macOS controls permission to send keystrokes to other apps. This permission can allow more than paste. Talky uses it to send ⌘V and to read the text field it pasted into if **Wörter aus Korrekturen vorschlagen** is on. Restart Talky if macOS still reports access as unavailable after approval.
+3. For automatic insertion, click **Aktivieren**. macOS controls permission to send keystrokes to other apps. This permission can allow more than paste. Talky uses it to send ⌘V, to keep Escape from the app in front while a recording runs, and to read the text field it pasted into if **Aus Korrekturen lernen** is on. Restart Talky if macOS still reports access as unavailable after approval.
 4. Focus an editable field, hold Fn and speak. For longer dictation, tap Fn twice and press it again when done. If the destination changed or paste is unavailable, the text is on the clipboard. Talky cannot confirm that another app accepted the paste. Use **Verlauf** to recover a saved transcript.
 
 ## Dictionary and learning
 
 Add names and terms under **Wörterbuch**, optionally with the spelling Talky should replace. Talky applies these rules to every dictation, fixes the casing of listed words and corrects near misses that are no ordinary German or English word. Models that support custom vocabulary also receive the list.
 
-With **Wörter aus Korrekturen vorschlagen** on, Talky watches the field it pasted into for up to 90 seconds while that app stays in front. If you fix the spelling of a name or term there, Talky suggests it: the overlay names the word, and the menu bar and **Wörterbuch** list it until you accept or dismiss it. Nothing changes your dictations before you accept. Replacing one ordinary lowercase word with another is treated as rewording and is not suggested. Password fields are skipped and the text is held in memory only.
+With **Aus Korrekturen lernen** on, Talky watches the field it pasted into for up to 90 seconds while that app stays in front. Fix the spelling of a name or term there, say "Rike" to "Ryke", and about two seconds after you stop typing Talky learns it. The overlay says **Gelernt: Ryke** with **Rückgängig** to take it back, the menu bar offers the same for ten minutes, and **Wörterbuch** lists the word as learned. From the next dictation on the word is written your way.
+
+- Only clear cases are learned without asking: a spelling fix where the old or the new word is no ordinary German or English word. A capitalised near miss between two ordinary words is suggested instead and waits under **Wörterbuch** until you accept or dismiss it. Replacing one ordinary lowercase word with another is rewording and is ignored.
+- Turn off **Eindeutige Korrekturen ohne Nachfrage übernehmen** to get every correction as a suggestion first.
+- Talky finds the dictation again when you edit the text around it. A word judged while you were still typing is taken back when you finish it.
+- Chromium browsers and Electron apps describe their text fields only on request. Talky asks them once it cannot read a field. Some apps and all terminals still expose nothing. For those, choose **Letztes Diktat korrigieren …** in the menu, or the pencil next to an entry in **Verlauf**: fix the text in Talky's own window, tick the spellings to keep and save.
+- Password fields are skipped and the text is held in memory only.
 
 ## Snippets, styles and formatting
 
@@ -42,6 +63,7 @@ Hold **Right Ctrl**, speak, then release. Tap it twice to record hands-free and 
 1. Download `Talky-<version>-windows-x64.zip` or `Talky-<version>-linux-x64.tar.gz` and compare it with SHA256SUMS. Unpack it anywhere and keep the files together, because the app loads its libraries from its own folder. Start `talky.exe` or `./talky`. Nothing is installed and nothing starts at login unless you set that up yourself. On Linux, `talky.desktop` is included for your application menu or autostart folder. It expects `talky` on your PATH, and a symbolic link to the unpacked file is enough.
 2. Open the tray menu and choose a model under **Modell**. It is downloaded, checked against the catalog and selected.
 3. The menu also sets the language, the key (Right Ctrl, Right Shift, Right Alt, Pause or F9), how text is inserted, the style, and has the last ten dictations to copy again.
+4. To teach Talky a spelling, correct the word where you dictated it, copy the corrected word or the whole corrected text, and choose **Korrektur aus Zwischenablage lernen**. Talky compares the copy with the last dictation, adds the spelling to `terms` and shows what it learned at the top of the menu, with an entry to take it back. Copy a single word to teach any spelling. In a longer copy only words with a capital letter or a digit are learned, because this edition has no spell checker to tell a name from rewording.
 
 | | Windows | Linux |
 | --- | --- | --- |
@@ -61,10 +83,10 @@ Known limits:
 - The tray icon on Linux uses the StatusNotifierItem protocol. KDE, Xfce, Cinnamon and others show it. GNOME needs the AppIndicator extension. Without a tray, the key still works.
 - Linux terminals paste with Ctrl+Shift+V. Choose that under **Einfügen** while you dictate into one.
 - Windows does not let Talky paste into apps that run as administrator. The text stays on the clipboard.
-- The key is read, not captured, so the app in front sees it too. The offered keys do nothing on their own. On German keyboards Right Alt is Alt Gr.
+- The key you hold is read, not captured, so the app in front sees it too. The offered keys do nothing on their own. On German keyboards Right Alt is Alt Gr. Escape is different: while a recording runs Talky keeps it from the app in front, so discarding a dictation does not also cancel what that app is doing.
 - Only clipboard text is put back. A copied image or file is replaced by the dictation.
 - The runtime uses a Vulkan GPU when the system has a working driver and the CPU otherwise. Windows needs the Microsoft Visual C++ 2015–2022 runtime, which most systems have. The Linux build is made on Ubuntu 24.04 and needs a glibc at least that new, plus ALSA.
-- Not in this edition: the settings window, level meter and sounds, microphone choice and sensitivity (the system default is used), per-app styles, suggestions from corrections, near-miss dictionary matches, media pause, start at login and update notices. Whisper models do not receive the dictionary as a word list.
+- Not in this edition: the settings window, level meter and sounds, microphone choice and sensitivity (the system default is used), per-app styles, learning by watching the text field (use the menu command above), near-miss dictionary matches, media pause, start at login and update notices. Whisper models do not receive the dictionary as a word list.
 - The packages are unsigned. Windows SmartScreen may ask before the first start.
 - The `licenses` folder in each package holds the notices of the speech runtime and of every Rust crate built into the app.
 
@@ -87,8 +109,16 @@ make test
 open .build.noindex/Talky.app
 ```
 
-The build downloads the pinned transcribe.cpp Metal runtime from npm using curl and checks its SHA-256 digest. No Node installation is needed. The public C header and its [MIT license](include/LICENSE) come from [transcribe.cpp v0.6.0](https://github.com/handy-computer/transcribe.cpp/tree/v0.6.0). The app also bundles a pinned [llama.cpp](https://github.com/ggml-org/llama.cpp) build for editing by voice, downloaded from its GitHub release and checked the same way. The app bundles the license notices of both. No speech models ship in the app.
+The build downloads the pinned transcribe.cpp Metal runtime from npm using curl and checks its SHA-256 digest. No Node installation is needed. The public C header and its [MIT license](include/LICENSE) come from [transcribe.cpp v0.6.0](https://github.com/handy-computer/transcribe.cpp/tree/v0.6.0). The app bundles its license notices. No speech models ship in the app.
 
 The Windows and Linux edition is a Rust crate in `cross/`. With Rust installed, `cross/package.sh` tests, builds and packages it on Linux, or on Windows from Git Bash. On Linux it needs the ALSA headers (`libasound2-dev`).
 
-See [maintenance and releases](docs/MAINTAINING.md) and [the changelog](CHANGELOG.md). The third-party licenses apply to their respective components. No separate license has been granted for the Talky source.
+## Contributing
+
+Bug reports and pull requests are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) explains how to build, test and submit a change, and [docs/MAINTAINING.md](docs/MAINTAINING.md) describes the source layout and the release process. Please follow the [Code of Conduct](CODE_OF_CONDUCT.md). Report security problems privately as described in [SECURITY.md](SECURITY.md). Changes are listed in the [changelog](CHANGELOG.md).
+
+## License
+
+Talky is licensed under the [Apache License 2.0](LICENSE). Copyright 2026 Felix Wodlei.
+
+The packages include third-party components under their own terms, listed in [NOTICE](NOTICE) and in the `licenses` folder of each package. Speech models are downloaded separately and have their own licenses.
