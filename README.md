@@ -83,7 +83,7 @@ Known limits:
 - The tray icon on Linux uses the StatusNotifierItem protocol. KDE, Xfce, Cinnamon and others show it. GNOME needs the AppIndicator extension. Without a tray, the key still works.
 - Linux terminals paste with Ctrl+Shift+V. Choose that under **Einfügen** while you dictate into one.
 - Windows does not let Talky paste into apps that run as administrator. The text stays on the clipboard.
-- The keys are read, not captured, so the app in front sees them too. The offered keys do nothing on their own, but Escape also reaches that app when it discards a recording. On German keyboards Right Alt is Alt Gr.
+- The key you hold is read, not captured, so the app in front sees it too. The offered keys do nothing on their own. On German keyboards Right Alt is Alt Gr. Escape is different: while a recording runs Talky keeps it from the app in front, so discarding a dictation does not also cancel what that app is doing.
 - Only clipboard text is put back. A copied image or file is replaced by the dictation.
 - The runtime uses a Vulkan GPU when the system has a working driver and the CPU otherwise. Windows needs the Microsoft Visual C++ 2015–2022 runtime, which most systems have. The Linux build is made on Ubuntu 24.04 and needs a glibc at least that new, plus ALSA.
 - Not in this edition: the settings window, level meter and sounds, microphone choice and sensitivity (the system default is used), per-app styles, learning by watching the text field (use the menu command above), near-miss dictionary matches, media pause, start at login and update notices. Whisper models do not receive the dictionary as a word list.

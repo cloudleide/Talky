@@ -47,6 +47,9 @@ fn desktop() -> Result<(), String> {
         }
     }
     println!("keys sent and read: {}", Key::CHOICES.map(|choice| choice.1).join(", "));
+    // During a recording, Escape must be read by Talky and stay away from the app in front.
+    platform::probe()?;
+    println!("Escape withheld from the window in front");
     let mut board = arboard::Clipboard::new().map_err(|error| format!("clipboard: {error}"))?;
     board.set_text("Talky Probe äöü").map_err(|error| format!("clipboard: {error}"))?;
     if board.get_text().map_err(|error| format!("clipboard: {error}"))? != "Talky Probe äöü" {

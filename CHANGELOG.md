@@ -2,7 +2,7 @@
 
 ## [1.13.0](docs/releases/1.13.0.md)
 
-Talky learns a corrected name right away, also in browsers and Electron apps, and from a correction window or a copied correction where it cannot read the text. Escape no longer reaches the app in front while recording on the Mac. Talky is now licensed under Apache 2.0.
+Talky learns a corrected name right away, also in browsers and Electron apps, and from a correction window or a copied correction where it cannot read the text. Escape no longer reaches the app in front while recording. Talky is now licensed under Apache 2.0.
 
 ## [1.12.0](docs/releases/1.12.0.md)
 

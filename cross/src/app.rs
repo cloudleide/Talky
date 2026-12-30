@@ -186,6 +186,7 @@ impl App {
         match Recorder::start() {
             Ok(recorder) => {
                 self.recorder = Some(recorder);
+                platform::withhold(true);
                 self.message.clear();
                 let _ = self.jobs.send(Job::Load(model));
             }
@@ -195,6 +196,7 @@ impl App {
 
     fn stop(&mut self) {
         let Some(recorder) = self.recorder.take() else { return };
+        platform::withhold(false);
         let duration = recorder.started.elapsed();
         self.trigger = Trigger::default();
         let sound = recorder.finish();
@@ -209,6 +211,7 @@ impl App {
     /// Discards the recording.
     fn cancel(&mut self) {
         if let Some(recorder) = self.recorder.take() {
+            platform::withhold(false);
             recorder.finish();
             self.trigger = Trigger::default();
         }
