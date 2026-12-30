@@ -12,6 +12,8 @@
 
 <p align="center"><a href="https://github.com/cloudleide/Talky/releases/latest"><b>Download</b></a> · <a href="#install">Install</a> · <a href="#windows-and-linux">Windows and Linux</a> · <a href="#privacy-and-storage">Privacy</a> · <a href="CONTRIBUTING.md">Contributing</a></p>
 
+<p align="center"><img src="docs/screenshot.png" width="860" alt="Talky's settings on a Mac: the Dictate page, the dictionary with a learned word and a suggestion, and the history. Below them the overlay says Learned: Ryke, with Undo."></p>
+
 ## What it does
 
 Hold **Fn** in a text field on an Apple silicon Mac, speak, then release. Or tap Fn twice to record hands-free and press it once to finish. Escape discards a recording, and Talky keeps that key press from the app in front, so it does not also stop what that app is doing. Talky closes the small level meter immediately and transcribes on the Mac. It pastes the result with ⌘V into the app in front and then puts back what was on the clipboard.
@@ -25,7 +27,7 @@ The Mac app requires macOS 14 or newer. A smaller edition runs on [Windows and L
 
 ## Install
 
-Choose the DMG for drag-and-drop installation or the PKG to install in /Applications. Quit earlier versions and keep a single installed copy. Download SHA256SUMS alongside the package and compare the output of `shasum -a 256 Talky-*.dmg` or `shasum -a 256 Talky-*.pkg` with its entry.
+Choose the DMG for drag-and-drop installation or the PKG to install in /Applications. Quit earlier versions and keep a single installed copy. Download SHA256SUMS alongside the package and compare the output of `shasum -a 256 Talky-*.dmg` or `shasum -a 256 Talky-*.pkg` with its entry. Releases after 1.14.0 also carry a signed statement that GitHub built the file from this repository: `gh attestation verify Talky-*.dmg --repo cloudleide/Talky` checks it.
 
 The public build is ad hoc signed. The installer is unsigned and the packages are not notarized. Gatekeeper may prevent opening them. Building locally is another option.
 

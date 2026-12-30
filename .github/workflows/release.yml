@@ -93,6 +93,8 @@ jobs:
     permissions:
       contents: write
       actions: read
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -116,3 +118,7 @@ jobs:
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --draft \
             --title "Talky $version" --notes-file "../docs/releases/$version.md" \
             "Talky-$version-arm64.dmg" "Talky-$version-arm64.pkg" "Talky-$version-windows-x64.zip" "Talky-$version-linux-x64.tar.gz" SHA256SUMS
+      # States that this workflow run produced these four files, for `gh attestation verify`.
+      - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: assets/SHA256SUMS
