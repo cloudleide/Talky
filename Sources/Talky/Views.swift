@@ -173,7 +173,7 @@ struct IconButton: View {
     let title, symbol: String
     let action: () -> Void
     init(_ title: String, _ symbol: String, action: @escaping () -> Void) {
-        (self.title, self.symbol, self.action) = (title, symbol, action)
+        (self.title, self.symbol, self.action) = (tr(title), symbol, action)
     }
     var body: some View {
         Button(action: action) { Label(title, systemImage: symbol).labelStyle(.iconOnly).frame(width: 18, height: 18) }
@@ -199,7 +199,7 @@ struct Sidebar: View {
 
     func link(_ tab: Tab) -> some View {
         // The tag goes last, or the badge hides it and the row cannot be selected.
-        Label(tab.rawValue, systemImage: tab.symbol).badge(tab == .words ? app.suggestions.count : 0).tag(tab)
+        Label(tab.title, systemImage: tab.symbol).badge(tab == .words ? app.suggestions.count : 0).tag(tab)
     }
 }
 
@@ -219,7 +219,7 @@ struct Detail: View {
             }
         }
         .formStyle(.grouped)
-        .navigationTitle(app.tab.rawValue)
+        .navigationTitle(app.tab.title)
     }
 }
 
@@ -227,12 +227,12 @@ struct Dictation: View {
     @ObservedObject var app: Talky
     static let languages = [("Automatisch", ""), ("Deutsch", "de"), ("Englisch", "en"), ("Französisch", "fr"), ("Spanisch", "es"), ("Italienisch", "it")]
     var state: String {
-        !app.mic ? "Mikrofon erlauben" : app.testing ? "Mikrofontest – sag etwas"
-            : app.locked ? "Freihändig" : app.recording ? "Ich höre zu …" : app.busy ? "Einen Moment …" : "Bereit zum Diktieren"
+        tr(!app.mic ? "Mikrofon erlauben" : app.testing ? "Mikrofontest – sag etwas"
+            : app.locked ? "Freihändig" : app.recording ? "Ich höre zu …" : app.busy ? "Einen Moment …" : "Bereit zum Diktieren")
     }
     var hint: String {
-        !app.mic ? "Zum Freigeben auf das Mikrofon klicken." : app.locked ? "Fn beendet die Aufnahme, Esc verwirft sie."
-            : app.recording ? "Esc verwirft die Aufnahme." : app.testing ? "Der Test endet von selbst." : "Halte fn gedrückt und sprich."
+        tr(!app.mic ? "Zum Freigeben auf das Mikrofon klicken." : app.locked ? "Fn beendet die Aufnahme, Esc verwirft sie."
+            : app.recording ? "Esc verwirft die Aufnahme." : app.testing ? "Der Test endet von selbst." : "Halte fn gedrückt und sprich.")
     }
 
     var body: some View {
@@ -264,7 +264,7 @@ struct Dictation: View {
                 .onChange(of: app.input) { _, id in app.inputName = devices.first { $0.0 == id }?.1 ?? "" }
                 LabeledContent("Empfindlichkeit") {
                     Slider(value: $app.gain, in: -12...24, step: 3).labelsHidden().frame(width: 180)
-                    Text(app.gain == 0 ? "Normal" : String(format: "%+.0f dB", app.gain)).monospacedDigit().frame(width: 52, alignment: .trailing)
+                    Text(app.gain == 0 ? tr("Normal") : String(format: "%+.0f dB", app.gain)).monospacedDigit().frame(width: 52, alignment: .trailing)
                 }
                 LabeledContent("Mikrofontest") {
                     if app.testing { Wave(meter: app.meter).foregroundStyle(.tint) }
@@ -273,11 +273,11 @@ struct Dictation: View {
             }
             Section("Erkennung") {
                 Picker("Sprache", selection: $app.language) {
-                    ForEach(Self.languages, id: \.1) { Text($0.0).tag($0.1) }
+                    ForEach(Self.languages, id: \.1) { Text(tr($0.0)).tag($0.1) }
                 }
                 Button { app.tab = .models } label: {
                     LabeledContent("Sprachmodell") {
-                        Text(Model.catalog.first { $0.file == app.model }?.name ?? "Modell wählen")
+                        Text(Model.catalog.first { $0.file == app.model }?.name ?? tr("Modell wählen"))
                         Image(systemName: "chevron.forward").font(.caption.weight(.semibold)).foregroundStyle(.tertiary)
                     }.contentShape(Rectangle())
                 }.buttonStyle(.plain)
@@ -292,7 +292,7 @@ struct Dictation: View {
 
     /// Connected microphones, plus the chosen one while it is unplugged.
     var devices: [(String, String)] {
-        Recorder.devices.map { ($0.uniqueID, $0.localizedName) } + (unplugged ? [(app.input, "\(app.inputName) – nicht verbunden")] : [])
+        Recorder.devices.map { ($0.uniqueID, $0.localizedName) } + (unplugged ? [(app.input, tr("%@ – nicht verbunden", app.inputName))] : [])
     }
 
     var status: some View {
@@ -305,7 +305,7 @@ struct Dictation: View {
                     .frame(width: 44, height: 44).background(Color.accentColor.gradient, in: Circle())
             }
             .buttonStyle(.plain).disabled(app.busy || app.testing)
-            .help(app.recording ? "Aufnahme beenden" : "Aufnahme starten")
+            .help(tr(app.recording ? "Aufnahme beenden" : "Aufnahme starten"))
             VStack(alignment: .leading, spacing: 2) {
                 Text(state).font(.title3.weight(.semibold))
                 Text(hint).foregroundStyle(.secondary)
@@ -358,7 +358,7 @@ struct SnippetEditor: View {
     var body: some View {
         let exists = app.snippets.contains { $0.id == snippet.id }
         VStack(alignment: .leading, spacing: 8) {
-            Text(exists ? "Textbaustein bearbeiten" : "Neuer Textbaustein").font(.headline).padding(.bottom, 8)
+            Text(tr(exists ? "Textbaustein bearbeiten" : "Neuer Textbaustein")).font(.headline).padding(.bottom, 8)
             Text("Auslöser").foregroundStyle(.secondary)
             TextField("Auslöser", text: $snippet.trigger, prompt: Text("zum Beispiel: meine Signatur")).labelsHidden().textFieldStyle(.roundedBorder)
             Text("Text").foregroundStyle(.secondary).padding(.top, 6)
@@ -369,7 +369,7 @@ struct SnippetEditor: View {
                 Spacer()
                 Button("Abbrechen") { dismiss() }.keyboardShortcut(.cancelAction)
                 // No default shortcut: Return starts a new line in the text.
-                Button(exists ? "Sichern" : "Hinzufügen", action: save).buttonStyle(.borderedProminent).disabled(!ready)
+                Button(tr(exists ? "Sichern" : "Hinzufügen"), action: save).buttonStyle(.borderedProminent).disabled(!ready)
             }.padding(.top, 10)
         }
         .padding(20).frame(width: 420)
@@ -473,7 +473,7 @@ struct Library: View {
                     Text("Nach 30 Sekunden").tag(30)
                     ForEach([1, 2, 5, 10, 15, 30, 60], id: \.self) { Text("Nach \($0) Min.").tag($0 * 60) }
                 }
-                LabeledContent(app.loaded ? "Modell ist geladen" : "Kein Modell geladen") {
+                LabeledContent(tr(app.loaded ? "Modell ist geladen" : "Kein Modell geladen")) {
                     Button("Jetzt entladen") { app.unload() }.disabled(!app.loaded || occupied)
                 }
             }
@@ -556,7 +556,7 @@ struct Words: View {
     func row(_ term: Term, @ViewBuilder actions: () -> some View) -> some View {
         LabeledContent(content: actions) {
             Text(term.word)
-            if !term.heard.isEmpty { Text("statt " + term.heard.joined(separator: ", ")).lineLimit(2) }
+            if !term.heard.isEmpty { Text(tr("statt %@", term.heard.joined(separator: ", "))).lineLimit(2) }
         }
     }
 
@@ -629,7 +629,7 @@ struct History: View {
             }
             Section {
                 if app.history.isEmpty {
-                    ContentUnavailableView("Noch keine Diktate", systemImage: "text.quote", description: Text(app.remember ? "Hier kannst du deine Texte erneut kopieren." : "Der Verlauf ist ausgeschaltet."))
+                    ContentUnavailableView("Noch keine Diktate", systemImage: "text.quote", description: Text(tr(app.remember ? "Hier kannst du deine Texte erneut kopieren." : "Der Verlauf ist ausgeschaltet.")))
                 }
                 ForEach(app.history, content: row)
             } header: {
@@ -653,7 +653,7 @@ struct History: View {
             HStack(spacing: 8) {
                 Text(item.date.formatted(date: .abbreviated, time: .shortened)).foregroundStyle(.secondary)
                 if long {
-                    Button(open ? "Weniger" : "Mehr") { expanded.formSymmetricDifference([item.id]) }.buttonStyle(.link)
+                    Button(tr(open ? "Weniger" : "Mehr")) { expanded.formSymmetricDifference([item.id]) }.buttonStyle(.link)
                 }
                 Spacer()
                 IconButton("Kopieren", app.copied == item.id ? "checkmark" : "doc.on.doc") { copy(item) }
@@ -679,7 +679,7 @@ struct History: View {
     func stat(_ value: String, _ label: String) -> some View {
         VStack(spacing: 2) {
             Text(value).font(.system(.title, design: .rounded, weight: .semibold)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.7)
-            Text(label).font(.subheadline).foregroundStyle(.secondary)
+            Text(tr(label)).font(.subheadline).foregroundStyle(.secondary)
         }
         .frame(maxWidth: .infinity)
         .help("Gespart gegenüber Tippen mit 40 Wörtern pro Minute.")
@@ -688,9 +688,9 @@ struct History: View {
     func clear() {
         guard let window = app.window else { return }
         let alert = NSAlert()
-        alert.messageText = "Alle Diktate löschen?"
-        alert.addButton(withTitle: "Löschen").hasDestructiveAction = true
-        alert.addButton(withTitle: "Abbrechen")
+        alert.messageText = tr("Alle Diktate löschen?")
+        alert.addButton(withTitle: tr("Löschen")).hasDestructiveAction = true
+        alert.addButton(withTitle: tr("Abbrechen"))
         alert.beginSheetModal(for: window) { if $0 == .alertFirstButtonReturn { app.history = [] } }
     }
 }
@@ -726,14 +726,14 @@ struct Correction: View {
                 .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(.primary.opacity(0.15), lineWidth: 0.5))
             ForEach(changes, id: \.key) { term in
                 Toggle(isOn: Binding(get: { learns(term) }, set: { chosen[term.key] = $0 })) {
-                    Text(term.word) + Text(" statt " + term.heard[0]).foregroundStyle(.secondary)
+                    Text(term.word + " ") + Text(tr("statt %@", term.heard[0])).foregroundStyle(.secondary)
                 }
             }
             HStack {
                 Spacer()
                 Button("Abbrechen") { dismiss() }.keyboardShortcut(.cancelAction)
                 // No default shortcut: Return starts a new line in the text.
-                Button(changes.contains(where: learns) ? "Sichern und lernen" : "Sichern", action: save).buttonStyle(.borderedProminent)
+                Button(tr(changes.contains(where: learns) ? "Sichern und lernen" : "Sichern"), action: save).buttonStyle(.borderedProminent)
                     .disabled(text == entry.text || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }.padding(.top, 10)
         }

@@ -2,7 +2,7 @@ import AVFoundation
 
 struct Failure: LocalizedError {
     let errorDescription: String?
-    init(_ message: String) { errorDescription = message }
+    init(_ message: String) { errorDescription = tr(message) }
 }
 
 /// Wraps one native session. All calls run on the same serial queue, and the session

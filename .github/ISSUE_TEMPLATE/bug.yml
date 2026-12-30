@@ -9,7 +9,7 @@ body:
     id: version
     attributes:
       label: Talky version
-      description: Shown under Allgemein on the Mac and at the bottom of the tray menu on Windows and Linux.
+      description: Shown under General on the Mac and at the bottom of the tray menu on Windows and Linux.
       placeholder: 1.13.0
     validations:
       required: true

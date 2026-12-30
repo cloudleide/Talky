@@ -12,6 +12,7 @@ mod lexicon;
 mod platform;
 mod speech;
 mod tray;
+mod words;
 
 fn main() {
     let arguments: Vec<String> = std::env::args().skip(1).collect();

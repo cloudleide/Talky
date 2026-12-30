@@ -14,7 +14,7 @@ pub fn paste(shift: bool) {
 mod imp {
     use super::Key;
     use std::{ffi::c_void, mem, path::Path, process::Command, ptr, sync::{OnceLock, atomic::{AtomicBool, AtomicPtr, AtomicU64, Ordering::Relaxed}}, time::Instant};
-    use windows_sys::Win32::{Foundation::{LPARAM, LRESULT, WPARAM}, UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*}};
+    use windows_sys::Win32::{Foundation::{LPARAM, LRESULT, WPARAM}, Globalization::GetUserDefaultUILanguage, UI::{Input::KeyboardAndMouse::*, WindowsAndMessaging::*}};
 
     /// A recording runs, so Escape belongs to Talky.
     static WITHHOLD: AtomicBool = AtomicBool::new(false);
@@ -105,6 +105,11 @@ mod imp {
     /// Why keys cannot be read or sent here, if so.
     pub fn limit() -> Option<&'static str> {
         None
+    }
+
+    /// True when Windows shows its own interface in German.
+    pub fn german() -> bool {
+        unsafe { GetUserDefaultUILanguage() & 0x3ff == 0x07 }
     }
 
     /// Polling needs no hook and no extra permission. A withheld Escape never reaches the state that is polled.
@@ -208,6 +213,11 @@ mod imp {
         }
     }
 
+    /// True when the session asks for German messages.
+    pub fn german() -> bool {
+        ["LANGUAGE", "LC_ALL", "LC_MESSAGES", "LANG"].iter().find_map(|name| env::var(name).ok().filter(|value| !value.is_empty())).is_some_and(|value| value.starts_with("de"))
+    }
+
     /// Keeps Escape from the app in front while a recording runs, so that discarding
     /// a dictation does not also cancel what that app is doing. A press that began
     /// under the grab stays with Talky until its release, even once the grab is lifted.
@@ -301,6 +311,9 @@ mod imp {
     }
     pub fn down(_: Key) -> bool {
         false
+    }
+    pub fn german() -> bool {
+        true
     }
     pub fn send(_: Key, _: bool) {}
     pub fn withhold(_: bool) {}

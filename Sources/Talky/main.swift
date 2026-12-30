@@ -121,6 +121,10 @@ if arguments.contains("--smoke-test") {
         precondition(item.url.scheme == "https" && item.url.host == "huggingface.co")
         precondition(item.size > 0 && item.digest.count == 64 && item.digest.allSatisfy(\.isHexDigit))
     }
+    // The English interface ships in the bundle and fills in values.
+    let english = Bundle.main.path(forResource: "en", ofType: "lproj").flatMap(Bundle.init(path:))
+    precondition(english?.localizedString(forKey: "Verlauf", value: nil, table: nil) == "History")
+    precondition(String(format: english?.localizedString(forKey: "Gelernt: %@", value: nil, table: nil) ?? "", "Ryke") == "Learned: Ryke")
     checkKeys()
     checkLexicon()
     checkFormat()
@@ -177,13 +181,13 @@ if arguments.contains("--smoke-test") {
     app.setActivationPolicy(.accessory)
     app.delegate = delegate
     // A menu bar app shows no main menu, but text fields take their shortcuts from it.
-    let edit = NSMenu(title: "Bearbeiten")
+    let edit = NSMenu(title: tr("Bearbeiten"))
     for (title, action, key) in [
         ("Widerrufen", Selector(("undo:")), "z"), ("Wiederholen", Selector(("redo:")), "Z"),
         ("Ausschneiden", #selector(NSText.cut(_:)), "x"), ("Kopieren", #selector(NSText.copy(_:)), "c"),
         ("Einsetzen", #selector(NSText.paste(_:)), "v"), ("Alles auswählen", #selector(NSText.selectAll(_:)), "a"),
         ("Schließen", #selector(NSWindow.performClose(_:)), "w"),
-    ] { edit.addItem(withTitle: title, action: action, keyEquivalent: key) }
+    ] { edit.addItem(withTitle: tr(title), action: action, keyEquivalent: key) }
     let bar = NSMenu()
     let holder = NSMenuItem()
     holder.submenu = edit
